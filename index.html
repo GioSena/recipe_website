@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mise — recipe box &amp; market list</title>
-<meta name="description" content="A private recipe library that turns the week's cooking into one shopping list.">
+<title>SoupLife — recipes, swipe &amp; market list</title>
+<meta name="description" content="Swipe through recipes, pick the week's meals and get one shopping list priced at Mercadona.">
 <meta name="theme-color" content="#17251E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 
 <style>
 /* ============================================================
-   Mise — design tokens
+   SoupLife — design tokens
    Palette: pine ink / oat shell / saffron / plum / tomato / leaf
    Type:    Fraunces (display) · Karla (UI) · DM Mono (measurements)
    ============================================================ */
@@ -378,6 +378,133 @@ code{font-family:"DM Mono",monospace; font-size:12.5px; background:var(--shell-2
   .slip::before{display:none}
   .line.done{display:none}
 }
+
+/* the hidden attribute must always win (the lock screen sets display:grid) */
+[hidden]{display:none !important}
+
+/* ---------- swipe deck ---------- */
+.sw-wrap{max-width:440px; margin:0 auto}
+.sw-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+.sw-week{flex:1 1 0; min-width:0}
+.sw-count{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.sw-count b{font-family:Fraunces,Georgia,serif; font-size:21px; font-weight:600}
+.sw-cost{font-size:13px; color:var(--leaf); white-space:nowrap}
+.sw-cost.over{color:var(--tomato)}
+.sw-people{display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:0 0 auto}
+.sw-people .lbl{white-space:nowrap; font-size:11.5px}
+.sw-people .stepper button{width:30px; height:28px}
+.sw-people .stepper span{min-width:34px; line-height:28px}
+.budget{flex:1 0 100%; height:5px; border-radius:3px; background:var(--shell-2); overflow:hidden}
+.budget i{display:block; height:100%; background:var(--leaf); transition:width .3s var(--ease)}
+.budget.over i{background:var(--tomato)}
+.sw-chips{display:flex; gap:6px; overflow-x:auto; padding:2px 2px 8px; margin:0 -2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.sw-chips::-webkit-scrollbar{display:none}
+.sw-chips .chip{flex:0 0 auto; white-space:nowrap}
+.chip-sep{flex:0 0 1px; background:var(--line-2); margin:4px 2px}
+
+.deck{position:relative; height:min(560px, calc(100vh - 290px)); min-height:380px; margin-top:4px}
+@supports (height:100svh){ .deck{height:min(560px, calc(100svh - 290px))} }
+.scard{
+  position:absolute; inset:0; background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 10px 30px rgba(23,37,30,.14), 0 1px 3px rgba(23,37,30,.08);
+  display:flex; flex-direction:column; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+  cursor:grab; will-change:transform; transform-origin:50% 90%
+}
+.scard.dragging{cursor:grabbing}
+.scard.d1{transform:translateY(12px) scale(.955); pointer-events:none}
+.scard.d2{transform:translateY(24px) scale(.91); pointer-events:none}
+.scard.d1 .sbody, .scard.d2 .sbody{opacity:.55}
+.scard .hero{flex:0 0 38%; position:relative; display:grid; place-items:center; min-height:120px}
+.scard .emo{font-size:clamp(64px, 20vw, 104px); line-height:1; filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.scard .cat{position:absolute; left:14px; top:12px; font-family:"DM Mono",monospace; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:rgba(23,37,30,.75); background:rgba(255,255,255,.55); padding:3px 8px; border-radius:999px}
+.scard .price{position:absolute; right:12px; bottom:12px; font-family:"DM Mono",monospace; font-size:12.5px; background:var(--ink); color:var(--saffron); padding:4px 10px; border-radius:999px}
+.scard .sbody{flex:1; min-height:0; padding:14px 18px 16px; display:flex; flex-direction:column; gap:7px; overflow:hidden}
+.scard .sbody > *{flex-shrink:0}
+.scard h3{font-size:24px; line-height:1.1}
+.scard .es{font-family:Fraunces,Georgia,serif; font-style:italic; color:var(--ink-3); font-size:15.5px; margin-top:-3px}
+.scard .ings{font-size:13.5px; color:var(--ink-2); line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.scard .shares{font-size:12.5px; color:var(--leaf); font-weight:600}
+.scard .sbody > .how{font-size:13px; color:var(--ink-3); line-height:1.5; flex:1 1 0; min-height:0; overflow:hidden; margin-top:2px;
+  -webkit-mask-image:linear-gradient(#000 60%, transparent); mask-image:linear-gradient(#000 60%, transparent)}
+.stamp{
+  position:absolute; top:22px; padding:3px 12px; border:3px solid; border-radius:9px; background:rgba(255,255,255,.85);
+  font-weight:800; font-size:25px; letter-spacing:.08em; text-transform:uppercase; opacity:0; pointer-events:none
+}
+.stamp.yes{left:16px; color:var(--leaf); border-color:var(--leaf); transform:rotate(-13deg)}
+.stamp.no{right:16px; color:var(--tomato); border-color:var(--tomato); transform:rotate(13deg)}
+.stamp.save{left:50%; top:30%; color:var(--plum); border-color:var(--plum); transform:translateX(-50%) rotate(-5deg)}
+.deck-empty{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:10px; padding:24px; border:1.5px dashed var(--line-2); border-radius:22px; background:rgba(252,252,249,.6)}
+.deck-empty h3{font-size:23px}
+.deck-empty p{color:var(--ink-2); max-width:34ch}
+.deck-empty .row{justify-content:center}
+.deck-empty .row > *{flex:0 0 auto}
+
+.swipe-actions{display:flex; justify-content:center; align-items:center; gap:16px; margin-top:30px}
+.sbtn{
+  width:52px; height:52px; border-radius:50%; background:#fff; border:1px solid var(--line); cursor:pointer;
+  display:grid; place-items:center; box-shadow:var(--shadow-1); transition:transform .12s var(--ease), box-shadow .12s var(--ease)
+}
+.sbtn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(23,37,30,.14)}
+.sbtn:active{transform:scale(.94)}
+.sbtn[disabled]{opacity:.4; cursor:default; transform:none}
+.sbtn.big{width:66px; height:66px}
+.sbtn svg{width:24px; height:24px; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.sbtn.big svg{width:30px; height:30px}
+.sbtn.no svg{stroke:var(--tomato)}
+.sbtn.yes svg{stroke:var(--leaf); fill:rgba(63,107,74,.16)}
+.sbtn.save svg{stroke:var(--plum)}
+.sbtn.undo svg{stroke:var(--ink-3)}
+.sw-hint{text-align:center; margin-top:12px}
+
+/* on the swipe screen toasts sit at the top, clear of the buttons */
+body[data-view=swipe] #toasts{bottom:auto; top:70px}
+
+/* ---------- shared bits ---------- */
+.es-sub{font-family:Fraunces,Georgia,serif; font-style:italic; color:var(--ink-3); font-size:15px}
+.card .es-sub{margin-top:-5px; padding-right:30px}
+.es-inline{color:var(--ink-3); font-style:italic}
+.card .emo{margin-right:4px}
+
+/* ---------- market list prices ---------- */
+.line .pr{font-family:"DM Mono",monospace; font-size:13.5px; flex:none; padding-top:1px; min-width:52px; text-align:right}
+.line .pr.est{color:var(--ink-3)}
+.line .es{color:var(--ink-3); font-style:italic; font-size:14px}
+.prod{display:block; margin-top:3px; padding:0; border:0; background:none; text-align:left; font:inherit; font-size:12.5px; color:var(--plum); cursor:pointer; text-decoration:underline; text-decoration-color:rgba(94,59,87,.3); text-underline-offset:2px}
+.prod:hover{text-decoration-color:var(--plum)}
+.prod.none{color:var(--ink-3)}
+.line.done .pr{text-decoration:line-through; color:var(--ink-3)}
+.total-row{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:18px; padding-top:12px; border-top:2px solid var(--ink)}
+.total-row b{font-family:"DM Mono",monospace; font-size:20px; font-weight:500}
+.price-note{font-size:12.5px; color:var(--ink-3); margin-top:6px; line-height:1.45}
+.price-cta{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:rgba(94,59,87,.07); border:1px solid rgba(94,59,87,.18); border-radius:var(--r-md); padding:10px 12px; margin:14px 0 4px; font-size:13.5px}
+
+/* ---------- product picker ---------- */
+.plist{display:flex; flex-direction:column; gap:4px; margin-top:10px; max-height:52vh; overflow:auto}
+.pitem{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px; border:1px solid transparent; border-radius:var(--r-md); background:transparent; cursor:pointer; font:inherit}
+.pitem:hover{background:var(--shell)}
+.pitem.on{border-color:var(--saffron); background:rgba(224,160,44,.10)}
+.pitem img,.pitem .noimg{width:48px; height:48px; border-radius:8px; object-fit:cover; flex:none; background:var(--shell-2); display:grid; place-items:center; color:var(--ink-3)}
+.pitem .pt{flex:1; min-width:0; display:flex; flex-direction:column}
+.pitem .pt b{font-weight:600; font-size:14.5px}
+.pitem .pt small{color:var(--ink-3); font-size:12px}
+.pitem .pp{flex:none; font-size:14px}
+
+/* ---------- tabs on phones ---------- */
+.tab .long{display:inline}
+@media (max-width:640px){
+  .topbar{padding:0 10px}
+  .mark{font-size:20px}
+  .tabs{flex:1 1 auto; justify-content:space-between; overflow-x:auto; scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:7px 9px; font-size:13.5px; gap:5px}
+  .tab .long{display:none}
+  .deck{min-height:360px}
+  .scard h3{font-size:22px}
+}
+@media (max-width:420px){
+  .mark{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -385,8 +512,8 @@ code{font-family:"DM Mono",monospace; font-size:12.5px; background:var(--shell-2
 <!-- ============ LOCK SCREEN ============ -->
 <div id="gate">
   <div class="gate-card">
-    <h1>Mise</h1>
-    <p class="tag">Your recipe box and market list.</p>
+    <h1>SoupLife</h1>
+    <p class="tag">Pick the week's meals, get one shopping list.</p>
 
     <form id="gateForm" autocomplete="off">
       <label class="field">
@@ -412,19 +539,24 @@ code{font-family:"DM Mono",monospace; font-size:12.5px; background:var(--shell-2
 
   <header class="topbar">
     <div class="topbar-in">
-      <div class="mark">Mise <i></i> <small>recipe box</small></div>
+      <div class="mark">SoupLife <i></i> <small>recipe box</small></div>
       <div class="spacer"></div>
       <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabSwipe" aria-selected="false" aria-controls="viewSwipe">Swipe</button>
         <button class="tab" role="tab" id="tabLib" aria-selected="true" aria-controls="viewLib">Library</button>
         <button class="tab" role="tab" id="tabPantry" aria-selected="false" aria-controls="viewPantry">Pantry</button>
-        <button class="tab" role="tab" id="tabList" aria-selected="false" aria-controls="viewList">Market list <span class="pill" id="tabPill">0</span></button>
+        <button class="tab" role="tab" id="tabList" aria-selected="false" aria-controls="viewList"><span><span class="long">Market </span>list</span><span class="pill" id="tabPill">0</span></button>
       </div>
       <div style="position:relative">
         <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
           <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <div class="menu" id="menu" hidden>
+          <span class="eyebrow lbl">Shop</span>
+          <button data-act="merca">Mercadona prices</button>
+          <hr>
           <span class="eyebrow lbl">Recipes</span>
+          <button data-act="swipe">Swipe for ideas</button>
           <button data-act="add">Add a recipe</button>
           <button data-act="import">Import from CSV</button>
           <button data-act="exportCsv">Export recipes as CSV</button>
@@ -447,6 +579,11 @@ code{font-family:"DM Mono",monospace; font-size:12.5px; background:var(--shell-2
   </header>
 
   <main>
+    <!-- ===== SWIPE ===== -->
+    <section class="view" id="viewSwipe" role="tabpanel" aria-labelledby="tabSwipe" hidden>
+      <div id="swipeBody"></div>
+    </section>
+
     <!-- ===== LIBRARY ===== -->
     <section class="view" id="viewLib" role="tabpanel" aria-labelledby="tabLib">
       <div class="toolbar">
@@ -514,7 +651,7 @@ code{font-family:"DM Mono",monospace; font-size:12.5px; background:var(--shell-2
 <script>
 "use strict";
 /* ============================================================
-   Mise — a static recipe library + shopping list.
+   SoupLife — a static recipe library, swipe deck + shopping list.
    No server, no accounts: everything lives in this browser.
    ============================================================ */
 
@@ -539,7 +676,8 @@ var Session = (function () {
   };
 })();
 
-var K = { recipes: "mise.recipes.v1", auth: "mise.auth.v1", sel: "mise.selection.v1", done: "mise.ticked.v1", pantry: "mise.pantry.v1", skip: "mise.skippantry.v1" };
+var K = { recipes: "mise.recipes.v1", auth: "mise.auth.v1", sel: "mise.selection.v1", done: "mise.ticked.v1", pantry: "mise.pantry.v1", skip: "mise.skippantry.v1",
+  view: "mise.view.v1", people: "mise.people.v1", dskip: "mise.deckskip.v1", mcfg: "mise.mercacfg.v1", mcat: "mise.mercacat.v1", mmap: "mise.mercamap.v1" };
 
 /* ---------- tiny helpers ---------- */
 function $(sel, root) { return (root || document).querySelector(sel); }
@@ -704,6 +842,8 @@ var AISLES = [
 /* the most specific (longest) matching keyword wins, so
    "coconut milk" beats "milk" and "chickpea" beats "pea" */
 function aisleFor(name) {
+  var info = ingInfo(name);
+  if (info) return info.aisle;
   var n = " " + String(name).toLowerCase() + " ";
   var best = "Other", bestLen = 0;
   for (var i = 0; i < AISLES.length; i++) {
@@ -717,14 +857,18 @@ function aisleFor(name) {
 var AISLE_ORDER = ["Produce", "Meat & fish", "Dairy & eggs", "Bakery", "Frozen", "Pantry", "Spices", "Drinks", "Other"];
 
 /* merge key: strip prep notes, brackets, simple plurals */
+function foldAccents(s) {
+  s = String(s == null ? "" : s);
+  return s.normalize ? s.normalize("NFD").replace(/[̀-ͯ]/g, "") : s;
+}
 function normName(s) {
-  var n = String(s).toLowerCase().split(",")[0].replace(/\([^)]*\)/g, " ")
+  var n = foldAccents(s).toLowerCase().split(",")[0].replace(/\([^)]*\)/g, " ")
     .replace(/\b(fresh|freshly|finely|roughly|chopped|diced|sliced|minced|grated|large|small|medium|ripe|optional|to taste|for serving|to serve)\b/g, " ")
     .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   var w = n.split(" ").map(function (x) {
     if (x.length > 3 && /ies$/.test(x)) return x.slice(0, -3) + "y";
     if (x.length > 3 && /(oes|ches|shes|sses|xes)$/.test(x)) return x.slice(0, -2);
-    if (x.length > 3 && /s$/.test(x) && !/ss$/.test(x)) return x.slice(0, -1);
+    if (x.length > 3 && /s$/.test(x) && !/(ss|us)$/.test(x)) return x.slice(0, -1);
     return x;
   });
   return w.join(" ") || String(s).toLowerCase();
@@ -785,13 +929,15 @@ function distinctTag(n) {
   return best;
 }
 
-var pIdx = {};
+var pIdx = {}, pKeyIdx = {};
 function reindexPantry() {
-  pIdx = {};
+  pIdx = {}; pKeyIdx = {};
   pantry.forEach(function (p) {
     var n = normName(p.item);
     if (!n) return;
     if (!pIdx[n]) pIdx[n] = p;
+    var k = ingKey(p.item);
+    if (k && !pKeyIdx[k]) pKeyIdx[k] = p;
   });
 }
 function pantryEntryFor(itemName) {
@@ -805,7 +951,10 @@ function pantryEntryFor(itemName) {
     var hit = (" " + n + " ").indexOf(" " + key + " ") > -1 || (" " + key + " ").indexOf(" " + n + " ") > -1;
     if (hit && key.length > bestLen) { best = pIdx[key]; bestLen = key.length; }
   }
-  return best;
+  if (best) return best;
+  /* same thing under another name: "tomate triturado" in the pantry covers "crushed tomato" */
+  var k = ingKey(itemName);
+  return k && pKeyIdx[k] ? pKeyIdx[k] : null;
 }
 function baseOf(qty, unit) {
   if (qty == null) return null;
@@ -888,7 +1037,11 @@ function openApp() {
   $("#app").hidden = false;
   $("#memBanner").hidden = Store.persistent;
   loadAll();
+  loadSwipeState();
+  loadMerca();
   render();
+  var v = Store.get(K.view);
+  setView(["swipe", "lib", "pantry", "list"].indexOf(v) > -1 ? v : "swipe", true);
 }
 
 $("#gateForm").addEventListener("submit", function (e) {
@@ -922,7 +1075,7 @@ $("#gateSkip").addEventListener("click", function () {
 /* ============================================================
    RENDER — library
    ============================================================ */
-function render() { renderStockChips(); renderChips(); renderGrid(); renderSelbar(); renderList(); if (currentView === "pantry") renderPantry(); }
+function render() { renderStockChips(); renderChips(); renderGrid(); renderSelbar(); renderList(); if (currentView === "pantry") renderPantry(); if (currentView === "swipe") renderSwipeHead(); }
 
 function renderStockChips() {
   var box = $("#stockChips"); box.innerHTML = "";
@@ -1001,11 +1154,11 @@ function renderGrid() {
   if (!recipes.length) {
     holder.appendChild(el("div", { class: "empty" }, [
       el("h3", { text: "Start your recipe box" }),
-      el("p", { text: "Add a recipe by hand, or bring over everything you already have in a spreadsheet. Once recipes are in, tick the ones you plan to cook and Mise writes the shopping list." }),
+      el("p", { text: "Swipe through " + COLLECTION_RAW.length + " ready-made recipes and keep the ones you like, add your own by hand, or bring over a spreadsheet. Tick what you plan to cook and SoupLife writes the shopping list." }),
       el("div", { class: "row" }, [
-        el("button", { class: "btn accent", text: "Add a recipe", onclick: openEditor }),
-        el("button", { class: "btn", text: "Import from CSV", onclick: openImport }),
-        el("button", { class: "btn ghost", text: "Load 6 sample recipes", onclick: loadSamples })
+        el("button", { class: "btn accent", text: "Swipe for recipes", onclick: function () { setView("swipe"); } }),
+        el("button", { class: "btn", text: "Add a recipe", onclick: openEditor }),
+        el("button", { class: "btn ghost", text: "Import from CSV", onclick: openImport })
       ])
     ]));
     $("#countLine").textContent = "";
@@ -1033,7 +1186,8 @@ function renderGrid() {
     var cb = el("input", { type: "checkbox", class: "tick", checked: picked, "aria-label": "Add " + r.title + " to the market list" });
     cb.addEventListener("change", function () { toggleSelect(r.id, cb.checked); });
     card.appendChild(el("div", { class: "pickbox" }, [cb]));
-    card.appendChild(el("h3", { text: r.title, tabindex: "0", role: "button", onclick: function () { openDetail(r.id); }, onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(r.id); } } }));
+    card.appendChild(el("h3", { text: (r.emoji ? r.emoji + " " : "") + r.title, tabindex: "0", role: "button", onclick: function () { openDetail(r.id); }, onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(r.id); } } }));
+    if (r.es && r.es !== r.title) card.appendChild(el("p", { class: "es-sub", text: r.es }));
 
     var meta = el("div", { class: "card-meta" });
     meta.appendChild(el("span", { text: r.category || "Other" }));
@@ -1042,6 +1196,8 @@ function renderGrid() {
     if (r.minutes) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { html: "<b>" + esc(r.minutes) + "</b> min" })); }
     meta.appendChild(el("i", { class: "dot" }));
     meta.appendChild(el("span", { html: "<b>" + (r.ingredients || []).length + "</b> ingredients" }));
+    var co = costOf(r);
+    if (co && co.priced) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { html: "≈ <b>" + esc(euro(co.per)) + "</b>/serving" })); }
     card.appendChild(meta);
 
     if (pantry.length && (r.ingredients || []).length) {
@@ -1107,12 +1263,14 @@ function buildList() {
     var base = Number(r.servings) || 1;
     var scale = (Number(selection[id]) || base) / base;
     (r.ingredients || []).forEach(function (ing) {
+      if (!ing.item) return;
       var uinfo = ing.unit ? UNITS[String(ing.unit).toLowerCase()] : null;
       var group = uinfo ? uinfo.g : "none";
       var unitKey = group === "u" ? uinfo.d : group;
-      var key = normName(ing.item) + "|" + unitKey;
+      var nk = normName(ing.item);
+      var key = nk + "|" + unitKey;
       if (!map[key]) {
-        map[key] = { name: ing.item, group: group, unitName: uinfo ? uinfo.d : "", base: 0, unknown: 0, from: [], aisle: aisleFor(ing.item), key: key };
+        map[key] = { name: String(ing.item).split(",")[0].trim() || ing.item, nk: nk, group: group, unitName: uinfo ? uinfo.d : "", base: 0, unknown: 0, from: [], aisle: aisleFor(ing.item), key: key };
         order.push(key);
       }
       var row = map[key];
@@ -1122,7 +1280,7 @@ function buildList() {
       if (row.from.indexOf(r.title) < 0) row.from.push(r.title);
     });
   });
-  var rows = map ? order.map(function (k) { return map[k]; }) : [];
+  var rows = foldRows(order.map(function (k) { return map[k]; }));
   var covered = 0;
   if (skipPantry && pantry.length) {
     rows = rows.filter(function (row) {
@@ -1138,6 +1296,7 @@ function buildList() {
     });
   }
   lastCovered = covered;
+  rows.forEach(priceRow);
   var groups = {};
   rows.forEach(function (r) { (groups[r.aisle] = groups[r.aisle] || []).push(r); });
   return AISLE_ORDER.filter(function (a) { return groups[a]; }).map(function (a) {
@@ -1147,7 +1306,9 @@ function buildList() {
 }
 function amountText(row) {
   if (row.base > 0) {
-    var t = row.group === "none" ? prettyNum(row.base) : formatAmount(row.group, row.base, row.unitName);
+    /* you buy whole lemons and eggs, so counts round up on the list */
+    var b = (row.group === "none" || row.group === "u") ? rowCount(row) : row.base;
+    var t = row.group === "none" ? prettyNum(b) : formatAmount(row.group, b, row.unitName);
     return t + (row.unknown ? " +" : "");
   }
   return row.unknown ? "—" : "";
@@ -1160,8 +1321,11 @@ function renderList() {
   if (!ids.length) {
     box.appendChild(el("div", { class: "empty" }, [
       el("h3", { text: "No recipes chosen yet" }),
-      el("p", { text: "Tick recipes in the library and they'll be combined here into one list, with quantities added up and sorted the way you walk a shop." }),
-      el("div", { class: "row" }, [el("button", { class: "btn accent", text: "Go to the library", onclick: function () { setView("lib"); } })])
+      el("p", { text: "Swipe right on recipes (or tick them in the library) and they'll be combined here into one list, with quantities added up and sorted the way you walk a shop." }),
+      el("div", { class: "row" }, [
+        el("button", { class: "btn accent", text: "Start swiping", onclick: function () { setView("swipe"); } }),
+        el("button", { class: "btn", text: "Go to the library", onclick: function () { setView("lib"); } })
+      ])
     ]));
     return;
   }
@@ -1197,18 +1361,33 @@ function renderList() {
   /* the slip */
   var slip = el("div", { class: "slip" });
   var groups = buildList();
-  var total = 0, done = 0;
-  groups.forEach(function (g) { g.rows.forEach(function (r) { total++; if (ticked[r.key]) done++; }); });
+  var total = 0, done = 0, money = 0, moneyLeft = 0, priced = 0, approx = 0;
+  groups.forEach(function (g) { g.rows.forEach(function (r) {
+    total++; if (ticked[r.key]) done++;
+    if (r.cost) { money += r.cost.cost; priced++; if (r.cost.approx) approx++; if (!ticked[r.key]) moneyLeft += r.cost.cost; }
+  }); });
 
   var head = el("div", { class: "slip-head" }, [
     el("div", {}, [
       el("span", { class: "eyebrow", text: new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }),
       el("h2", { text: "Market list" })
     ]),
-    el("span", { class: "mono", style: "font-size:13px;color:var(--ink-3)", text: done + "/" + total })
+    el("div", { style: "text-align:right" }, [
+      MERCA.prods && priced ? el("div", { class: "mono", style: "font-size:17px", text: "≈ " + euro(money) }) : null,
+      el("span", { class: "mono", style: "font-size:13px;color:var(--ink-3)", text: done + "/" + total + " ticked" })
+    ])
   ]);
   slip.appendChild(head);
   slip.appendChild(el("div", { class: "progress" }, [el("i", { style: "width:" + (total ? Math.round(done / total * 100) : 0) + "%" })]));
+  if (!MERCA.prods && total) {
+    slip.appendChild(el("div", { class: "price-cta" }, [
+      el("span", { text: "See what this costs at Mercadona, product by product." }),
+      el("button", { class: "btn sm", style: "flex:0 0 auto", text: "Set up prices", onclick: openMercaSettings })
+    ]));
+  } else if (MERCA.prods && pricesAge() > 7) {
+    slip.appendChild(el("p", { class: "hint", style: "margin-top:10px", html: "Prices are " + Math.round(pricesAge()) + " days old. <button class='btn ghost sm' type='button' id='refreshPrices'>Refresh</button>" }));
+    setTimeout(function () { var b = $("#refreshPrices"); if (b) b.onclick = openMercaSettings; }, 0);
+  }
   if (skipPantry && lastCovered) {
     slip.appendChild(el("p", { class: "hint", style: "margin-top:10px", text: lastCovered + (lastCovered === 1 ? " item is" : " items are") + " already in your pantry and left off this list." }));
   }
@@ -1232,13 +1411,35 @@ function renderList() {
       });
       line.appendChild(cb);
       line.appendChild(el("span", { class: "qty", text: amountText(row) }));
-      line.appendChild(el("span", { class: "nm" }, [
-        document.createTextNode(row.name),
-        el("span", { class: "from", text: (row.short ? "top-up · " : "") + row.from.join(", ") })
-      ]));
+      var nm = el("span", { class: "nm" }, [document.createTextNode(rowLabel(row))]);
+      if (row.es) nm.appendChild(el("span", { class: "es", text: " · " + row.es }));
+      if (MERCA.prods) {
+        nm.appendChild(el("button", {
+          class: "prod" + (row.prod ? "" : " none"), type: "button", "aria-label": "Change the product for " + row.name,
+          text: row.prod ? prodLine(row) : "No match yet — choose a product", onclick: function () { openProductPicker(row); }
+        }));
+      }
+      nm.appendChild(el("span", { class: "from", text: (row.short ? "top-up · " : "") + row.from.join(", ") }));
+      line.appendChild(nm);
+      if (MERCA.prods) line.appendChild(el("span", { class: "pr" + (row.cost && row.cost.approx ? " est" : ""), title: row.cost && row.cost.approx ? "Rough: one pack assumed" : "", text: row.cost ? euro(row.cost.cost) : "—" }));
       slip.appendChild(line);
     });
   });
+  if (MERCA.prods && priced) {
+    slip.appendChild(el("div", { class: "total-row" }, [
+      el("span", { class: "eyebrow", text: done ? "Still to buy ≈ " + euro(moneyLeft) : "Estimated total" }),
+      el("b", { text: euro(money) })
+    ]));
+    var bud = MERCA.cfg.budget;
+    slip.appendChild(el("p", { class: "price-note", text:
+      (bud ? (money <= bud ? euro(bud - money) + " under your " + euro(bud) + " budget. " : euro(money - bud) + " over your " + euro(bud) + " budget. ") : "") +
+      "Mercadona online prices for " + (MERCA.data.pc || "your postcode") + ", whole packs" + (approx ? "; grey prices assume one pack" : "") +
+      (total - priced ? "; " + (total - priced) + " item" + (total - priced === 1 ? "" : "s") + " not priced" : "") + ". Tap a product to change it." }));
+    if (!pantry.length) {
+      slip.appendChild(el("p", { class: "price-note", html: "Already have oil, salt or spices at home? <button type='button' class='btn ghost sm' id='goPantry'>Add them to your pantry</button> and they come off this list and the total." }));
+      setTimeout(function () { var b = $("#goPantry"); if (b) b.onclick = function () { setView("pantry"); }; }, 0);
+    }
+  }
 
   var foot = el("div", { class: "slip-foot" }, [
     el("button", { class: "btn primary", text: "Copy list", onclick: copyList }),
@@ -1254,7 +1455,8 @@ function renderList() {
 /* ============================================================
    PANTRY VIEW
    ============================================================ */
-var STAPLES = ["salt", "black pepper", "olive oil", "vegetable oil", "plain flour", "sugar", "butter", "eggs", "milk", "garlic", "onions", "rice", "pasta", "tinned tomatoes", "stock cubes"];
+var STAPLES = ["salt", "black pepper", "olive oil", "sunflower oil", "plain flour", "sugar", "butter", "eggs", "milk", "garlic", "onions",
+  "round rice", "long grain rice", "spaghetti", "crushed tomato", "chicken stock", "sweet paprika", "smoked paprika", "cumin", "dried oregano", "bay leaves", "white wine vinegar"];
 
 function addPantryLine(text) {
   var p = parseIngredient(text);
@@ -1393,14 +1595,17 @@ function setServings(id, dir) {
   selection[id] = next; saveSelection(); renderList();
 }
 function listText() {
-  var out = ["Market list — " + new Date().toLocaleDateString()];
+  var out = ["Market list — " + new Date().toLocaleDateString()], money = 0;
   buildList().forEach(function (g) {
     out.push(""); out.push(g.aisle.toUpperCase());
     g.rows.forEach(function (r) {
       var a = amountText(r);
-      out.push("[ ] " + (a ? a + "  " : "") + r.name);
+      var line = "[ ] " + (a ? a + "  " : "") + rowLabel(r) + (r.es ? " (" + r.es + ")" : "");
+      if (r.prod && r.cost) { line += "  →  " + prodLine(r) + "  " + euro(r.cost.cost); money += r.cost.cost; }
+      out.push(line);
     });
   });
+  if (money) { out.push(""); out.push("Estimated total at Mercadona: " + euro(money)); }
   return out.join("\n");
 }
 function copyList() {
@@ -1454,11 +1659,14 @@ function sheetHead(title, sub) {
 function openDetail(id) {
   var r = byId(id); if (!r) return;
   var body = el("div");
-  body.appendChild(sheetHead(r.title, r.category));
+  body.appendChild(sheetHead((r.emoji ? r.emoji + " " : "") + r.title, r.category));
+  if (r.es && r.es !== r.title) body.appendChild(el("p", { class: "es-sub", style: "margin:-12px 0 10px", text: r.es }));
 
   var meta = el("div", { class: "detail-meta" });
   meta.appendChild(el("span", { class: "mono", text: "Serves " + (r.servings || "?") }));
   if (r.minutes) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { class: "mono", text: r.minutes + " min" })); }
+  var dco = costOf(r);
+  if (dco && dco.priced) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { class: "mono", text: "≈ " + euro(dco.per) + " a serving" })); }
   if (r.source) {
     meta.appendChild(el("i", { class: "dot" }));
     var isUrl = /^https?:\/\//i.test(r.source);
@@ -1482,7 +1690,8 @@ function openDetail(id) {
   var ul = el("ul", { class: "detail-ing" });
   (r.ingredients || []).forEach(function (i) {
     var q = (i.qty != null ? prettyNum(i.qty) : "") + (i.unit ? " " + i.unit : "");
-    var li = el("li", {}, [el("span", { class: "qty", text: q.trim() }), el("span", { text: i.item })]);
+    var ies = esFor(i.item);
+    var li = el("li", {}, [el("span", { class: "qty", text: q.trim() }), el("span", {}, [document.createTextNode(i.item), ies ? el("span", { class: "es-inline", text: " · " + ies }) : null])]);
     if (pantry.length && i.item) {
       var s = stockOf(i, 1);
       li.classList.add(s.state);
@@ -1809,7 +2018,7 @@ function openImport() {
     el("span", { class: "eyebrow", text: "How the file should look" }),
     el("p", { class: "hint", html: "One row per recipe. The first row names the columns: <code>title, category, servings, minutes, tags, source, notes, ingredients</code>. Only <code>title</code> is required.<br>Put all ingredients in one cell, separated by <code>|</code> — for example <code>200 g flour | 2 eggs | 1 tsp salt</code>. Repeat a title on another row to add more ingredients to it." }),
     el("div", { class: "row", style: "margin-top:10px" }, [
-      el("button", { class: "btn sm", style: "flex:0 0 auto", text: "Download the template", onclick: function () { download("mise-template.csv", TEMPLATE_CSV, "text/csv"); } }),
+      el("button", { class: "btn sm", style: "flex:0 0 auto", text: "Download the template", onclick: function () { download("souplife-template.csv", TEMPLATE_CSV, "text/csv"); } }),
       el("button", { class: "btn sm ghost", style: "flex:0 0 auto", text: "Paste text instead", onclick: function () { pasteWrap.hidden = !pasteWrap.hidden; } })
     ])
   ]));
@@ -1839,7 +2048,7 @@ var SAMPLE_EXTRA =
    BACKUP / SETTINGS
    ============================================================ */
 function exportJson() {
-  download("mise-backup-" + new Date().toISOString().slice(0, 10) + ".json",
+  download("souplife-backup-" + new Date().toISOString().slice(0, 10) + ".json",
     JSON.stringify({ app: "mise", version: 2, exported: new Date().toISOString(), recipes: recipes, pantry: pantry }, null, 2),
     "application/json");
   toast("Backup downloaded");
@@ -1856,7 +2065,8 @@ function importJson() {
         if (!Array.isArray(list)) throw new Error("bad");
         list = list.filter(function (r) { return r && r.title; }).map(function (r) {
           return {
-            id: r.id || uid(), title: String(r.title), category: r.category || "Other",
+            id: r.id || uid(), cid: r.cid || undefined, es: r.es || undefined, emoji: r.emoji || undefined,
+            title: String(r.title), category: r.category || "Other",
             servings: Math.max(1, parseInt(r.servings, 10) || 4), minutes: r.minutes || null,
             tags: Array.isArray(r.tags) ? r.tags : String(r.tags || "").split(",").map(function (t) { return t.trim(); }).filter(Boolean),
             source: r.source || "", notes: r.notes || "",
@@ -1876,7 +2086,7 @@ function importJson() {
           savePantry();
         }
         saveRecipes(); saveSelection(); render(); toast(list.length + " recipes restored");
-      } catch (e) { toast("That file isn't a Mise backup", true); }
+      } catch (e) { toast("That file isn't a SoupLife backup", true); }
     };
     fr.readAsText(f);
   };
@@ -1909,19 +2119,26 @@ function changePasscode() {
 /* ============================================================
    WIRING
    ============================================================ */
-function setView(v) {
+function setView(v, quiet) {
   currentView = v;
+  Store.set(K.view, v);
+  document.body.setAttribute("data-view", v);
+  $("#viewSwipe").hidden = v !== "swipe";
   $("#viewLib").hidden = v !== "lib";
   $("#viewPantry").hidden = v !== "pantry";
   $("#viewList").hidden = v !== "list";
+  $("#tabSwipe").setAttribute("aria-selected", v === "swipe");
   $("#tabLib").setAttribute("aria-selected", v === "lib");
   $("#tabPantry").setAttribute("aria-selected", v === "pantry");
   $("#tabList").setAttribute("aria-selected", v === "list");
   renderSelbar();
+  if (v === "swipe") renderSwipe();
+  if (v === "lib") renderGrid();
   if (v === "list") renderList();
   if (v === "pantry") renderPantry();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: quiet ? "auto" : "smooth" });
 }
+$("#tabSwipe").addEventListener("click", function () { setView("swipe"); });
 $("#tabLib").addEventListener("click", function () { setView("lib"); });
 $("#tabPantry").addEventListener("click", function () { setView("pantry"); });
 $("#tabList").addEventListener("click", function () { setView("list"); });
@@ -1948,9 +2165,11 @@ $("#menu").addEventListener("click", function (e) {
   var b = e.target.closest("button[data-act]"); if (!b) return;
   toggleMenu(false);
   var a = b.getAttribute("data-act");
-  if (a === "add") openEditor();
+  if (a === "merca") openMercaSettings();
+  else if (a === "swipe") setView("swipe");
+  else if (a === "add") openEditor();
   else if (a === "import") openImport();
-  else if (a === "exportCsv") { if (!recipes.length) return toast("Nothing to export yet", true); download("mise-recipes.csv", recipesToCSV(recipes), "text/csv"); toast("CSV downloaded"); }
+  else if (a === "exportCsv") { if (!recipes.length) return toast("Nothing to export yet", true); download("souplife-recipes.csv", recipesToCSV(recipes), "text/csv"); toast("CSV downloaded"); }
   else if (a === "pantry") setView("pantry");
   else if (a === "staples") { setView("pantry"); addStaples(); }
   else if (a === "exportJson") exportJson();
@@ -1966,9 +2185,1286 @@ $("#menu").addEventListener("click", function (e) {
 /* keyboard shortcuts */
 document.addEventListener("keydown", function (e) {
   if (e.target.matches("input,textarea,select")) return;
-  if (e.key === "/" ) { e.preventDefault(); $("#q") && $("#q").focus(); }
+  if (currentView === "swipe" && $("#modal").hidden && !$("#app").hidden) {
+    if (e.key === "ArrowRight") { e.preventDefault(); swipeAction("right"); return; }
+    if (e.key === "ArrowLeft") { e.preventDefault(); swipeAction("left"); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); swipeAction("up"); return; }
+    if (e.key === "z" || e.key === "Backspace") { e.preventDefault(); undoDeck(); return; }
+  }
+  if (e.key === "/" ) { e.preventDefault(); if (currentView !== "lib") setView("lib"); $("#q") && $("#q").focus(); }
   if (e.key === "n" && currentView === "lib" && $("#modal").hidden) { e.preventDefault(); openEditor(); }
 });
+
+/* ============================================================
+   RECIPE COLLECTION DATA
+   [id, title, Spanish title, emoji, category, serves, minutes, tags,
+    ingredients (one per |), method]
+   ============================================================ */
+var COLLECTION_RAW = [
+["tortilla", "Spanish potato omelette", "Tortilla de patatas", "🥔", "Dinner", 4, 45, "spanish, vegetarian", "800 g potatoes, peeled and thinly sliced | 1 onion, thinly sliced | 6 eggs | 250 ml olive oil | 1 tsp salt", "Warm the oil in a 24 cm non-stick pan over medium-low heat. Add the potatoes, onion and half the salt and poach gently for 20–25 min, turning now and then, until tender but not browned. Drain, keeping the oil for another day. Beat the eggs with the rest of the salt, stir in the warm potatoes and leave 5 min. Heat 2 tbsp of the oil in the pan, pour in the mix and cook 4–5 min over medium heat, then flip it with a plate and cook 2–3 min more."],
+["paella-pollo", "Chicken and vegetable paella", "Paella de pollo y verduras", "🥘", "Lunch", 4, 60, "spanish, rice, chicken", "600 g chicken thighs, in chunks | 200 g green beans, halved | 1 red pepper, in strips | 2 tomatoes, grated | 3 cloves garlic, chopped | 320 g round rice | 1 l chicken stock | 1 pinch saffron | 1 tsp sweet paprika | 4 tbsp olive oil | 1 tsp salt | 1 lemon, in wedges", "Heat the oil in a paella pan or wide frying pan. Season and brown the chicken well, about 8 min. Add the beans and pepper and fry 5 min, then the garlic, paprika and grated tomato for 3 min. Pour in the hot stock with the saffron and salt and bring to the boil. Scatter the rice evenly, stir once and don't stir again. Cook 10 min on high, then 8–10 min on low until the rice is just tender. Rest 5 min under a tea towel and serve with lemon."],
+["paella-marisco", "Seafood paella", "Paella de marisco", "🦐", "Lunch", 4, 50, "spanish, rice, fish", "400 g frozen seafood mix | 250 g peeled prawns | 1 red pepper, diced | 2 tomatoes, grated | 3 cloves garlic, chopped | 320 g round rice | 1 l fish stock | 1 pinch saffron | 1 tsp sweet paprika | 4 tbsp olive oil | 1 tsp salt | 1 lemon, in wedges", "Thaw the seafood mix and pat it dry. Heat the oil in a wide pan and sear the prawns 1 min a side; lift them out. Fry the pepper 5 min, then add the garlic, paprika and tomato and cook 3 min. Add the seafood mix and the hot stock with the saffron and salt and bring to the boil. Scatter in the rice, stir once, then leave it alone: 10 min on high, 8 min on low. Lay the prawns on top for the last 3 min. Rest 5 min and serve with lemon."],
+["gazpacho", "Gazpacho", "Gazpacho andaluz", "🍅", "Lunch", 4, 15, "spanish, vegan", "1 kg tomatoes, ripe | 1 green pepper | 0.5 cucumber | 1 clove garlic | 50 g baguette, stale | 60 ml olive oil | 2 tbsp sherry vinegar | 1 tsp salt", "Roughly chop the tomatoes, pepper, peeled cucumber and garlic. Soak the bread in a little water for 5 min and squeeze it out. Blend everything with the vinegar and salt until very smooth, then blend in the oil in a thin stream. Sieve it for a silky finish, check the salt and vinegar, and chill for at least 2 hours. Serve very cold."],
+["salmorejo", "Salmorejo", "Salmorejo cordobés", "🥣", "Lunch", 4, 15, "spanish", "1 kg tomatoes, ripe | 150 g baguette, stale | 1 clove garlic | 120 ml olive oil | 1 tsp salt | 2 eggs, hard-boiled | 50 g serrano ham cubes", "Blend the tomatoes until smooth and sieve them. Tear in the bread, add the garlic and salt and leave 10 min to soften. Blend again, adding the oil slowly, until thick and creamy. Chill for at least 1 hour. Serve topped with chopped boiled egg, the ham and a drizzle of oil."],
+["lentejas-chorizo", "Lentil stew with chorizo", "Lentejas con chorizo", "🍲", "Lunch", 6, 60, "spanish, legumes, batch, budget", "400 g dried lentils | 150 g chorizo, sliced | 1 onion, chopped | 1 green pepper, chopped | 2 carrots, sliced | 2 cloves garlic, chopped | 1 tomato, grated | 300 g potatoes, in chunks | 1 tsp sweet paprika | 1 bay leaf | 3 tbsp olive oil | 1 tsp salt", "Rinse the lentils. Fry the onion, pepper, carrot and garlic in the oil for 8 min. Add the chorizo for 2 min, then the paprika and tomato for 2 min more. Add the lentils, bay leaf and 1.5 l water, bring to the boil and simmer 25 min. Add the potatoes and salt and cook 15–20 min more, until everything is tender and the broth has thickened. Even better the next day."],
+["lentejas-verduras", "Vegetable lentil stew", "Lentejas con verduras", "🥕", "Lunch", 6, 60, "spanish, legumes, vegan, batch, budget", "400 g dried lentils | 1 onion, chopped | 1 red pepper, chopped | 2 carrots, sliced | 1 courgette, diced | 2 cloves garlic, chopped | 1 tomato, grated | 300 g potatoes, in chunks | 1 tsp sweet paprika | 1 tsp cumin | 1 bay leaf | 3 tbsp olive oil | 1 tsp salt", "Rinse the lentils. Soften the onion, pepper, carrot and garlic in the oil for 8 min. Stir in the paprika and cumin, then the tomato, and cook 2 min. Add the lentils, bay leaf and 1.5 l water and simmer 25 min. Add the potatoes, courgette and salt and cook 15–20 min more until thick. Finish with a splash of vinegar if you like a little sharpness."],
+["garbanzos-espinacas", "Chickpeas with spinach", "Garbanzos con espinacas", "🥬", "Lunch", 4, 25, "spanish, legumes, vegan", "800 g cooked chickpeas, drained | 300 g spinach | 40 g baguette, sliced | 4 cloves garlic, sliced | 1 tsp cumin | 1 tsp smoked paprika | 1 tbsp sherry vinegar | 4 tbsp olive oil | 1 tsp salt", "Fry the bread slices and garlic in the oil until golden, then lift them out. Wilt the spinach in the same pan with a pinch of salt and set it aside. Pound or blend the fried bread and garlic with the cumin, paprika, vinegar and a splash of water into a paste. Put the spinach back in the pan with the chickpeas, the paste and 150 ml water. Simmer 8–10 min, season and serve."],
+["cocido", "Madrid chickpea stew", "Cocido madrileño", "🍲", "Lunch", 6, 180, "spanish, legumes, batch", "400 g dried chickpeas, soaked overnight | 500 g beef stew meat | 400 g chicken thighs | 150 g chorizo | 150 g black pudding | 1 leek | 3 carrots | 600 g potatoes, peeled | 100 g thin noodles | 1 tsp salt", "Soak the chickpeas overnight. Put the beef and chicken in a large pot with 3 l cold water, bring to the boil and skim. Add the drained chickpeas and simmer gently for 1½ hours. Add the chorizo, black pudding (pricked), leek and carrots and cook 30 min, then the potatoes and salt for 20–25 min more. Strain off the broth and cook the noodles in it for the soup. Serve the soup first, then the chickpeas, vegetables and meats."],
+["fabada", "Asturian bean stew", "Fabada asturiana", "🍲", "Lunch", 6, 180, "spanish, legumes, batch", "500 g dried white beans, soaked overnight | 150 g chorizo | 150 g black pudding | 200 g pork belly | 1 pinch saffron | 1 tsp sweet paprika | 1 tsp salt", "Soak the beans overnight. Put them in a wide pot with the pork belly and cover with cold water by 2 cm. Bring slowly to the boil and skim. Add the chorizo, black pudding, saffron and paprika, then simmer very gently, covered, for 2½ hours. Don't stir — shake the pot instead, and add a splash of cold water whenever the beans peek above the liquid. Season at the end and rest 15 min before serving."],
+["pisto", "Spanish ratatouille with eggs", "Pisto manchego", "🫑", "Dinner", 4, 50, "spanish, vegetarian, batch", "2 onions, diced | 1 red pepper, diced | 1 green pepper, diced | 2 courgettes, diced | 1 aubergine, diced | 400 g crushed tomato | 2 cloves garlic, chopped | 1 tsp sugar | 5 tbsp olive oil | 1 tsp salt | 4 eggs", "Fry the onion slowly in the oil for 10 min. Add the peppers for 10 min, then the aubergine and courgette with a pinch of salt for 10 min more. Stir in the garlic, then the tomato, sugar and the rest of the salt and simmer 15 min until thick. Serve as it is, or make four hollows, crack in the eggs, cover and cook 5 min until the whites set."],
+["patatas-riojana", "Potatoes with chorizo", "Patatas a la riojana", "🌶️", "Lunch", 4, 50, "spanish, budget", "1 kg potatoes | 200 g chorizo, sliced | 1 onion, chopped | 1 green pepper, chopped | 2 cloves garlic, chopped | 1 tbsp sweet paprika | 1 bay leaf | 3 tbsp olive oil | 1 tsp salt", "Peel the potatoes and break them into chunks by half-cutting and snapping, so they release starch and thicken the stew. Fry the onion and pepper in the oil 8 min, then add the garlic and chorizo for 3 min. Off the heat, stir in the paprika, then add the potatoes, bay leaf and enough water to just cover. Simmer 25–30 min until the potatoes are soft and the broth thickens. Season and rest 5 min."],
+["pollo-ajillo", "Garlic chicken", "Pollo al ajillo", "🧄", "Dinner", 4, 45, "spanish, chicken", "1 kg chicken pieces | 10 cloves garlic, lightly crushed | 150 ml white wine | 1 bay leaf | 1 tsp dried thyme | 2 tbsp parsley, chopped | 5 tbsp olive oil | 1 tsp salt | 0.5 tsp black pepper", "Season the chicken. Brown it in the oil in a wide pan over medium-high heat, 10–12 min, turning. Add the garlic and fry 3 min until golden. Pour in the wine, add the bay leaf and thyme, cover and cook over low heat for 20 min, turning once, until cooked through. Uncover, reduce the juices for a few minutes and finish with parsley."],
+["albondigas", "Meatballs in tomato sauce", "Albóndigas en salsa", "🧆", "Dinner", 4, 50, "spanish, meat, kids, batch", "500 g mixed mince | 1 egg | 40 g breadcrumbs | 3 tbsp milk | 2 cloves garlic, chopped | 2 tbsp parsley, chopped | 2 tbsp plain flour | 1 onion, chopped | 400 g crushed tomato | 100 ml white wine | 4 tbsp olive oil | 1 tsp salt", "Mix the mince with the egg, the breadcrumbs soaked in the milk, the garlic, parsley and half the salt. Roll into walnut-sized balls, dust with flour and brown in the oil in batches; set aside. In the same pan fry the onion 8 min, add the wine and let it bubble 2 min, then the tomato and the rest of the salt. Simmer 10 min, add the meatballs and cook gently for 15 min more. Good with rice or chips."],
+["croquetas", "Ham croquettes", "Croquetas de jamón", "🥟", "Side", 6, 90, "spanish, tapas, batch", "100 g butter | 1 onion, finely chopped | 150 g serrano ham cubes | 100 g plain flour | 1 l milk | 0.25 tsp nutmeg | 0.5 tsp salt | 2 eggs, beaten | 150 g breadcrumbs | 500 ml sunflower oil", "Melt the butter and fry the onion gently 8 min. Add the ham for 1 min, then stir in the flour and cook 2 min. Add the warm milk a little at a time, whisking, and cook 12–15 min over low heat, stirring, until the béchamel is thick enough to come away from the pan. Season with nutmeg and salt, spread on a dish, cover the surface and chill at least 4 hours. Shape into croquettes, roll in egg and then breadcrumbs, and fry in hot oil (180 °C) in batches until golden. They freeze well before frying."],
+["gambas-ajillo", "Garlic prawns", "Gambas al ajillo", "🦐", "Side", 4, 15, "spanish, tapas, fish", "400 g peeled prawns | 6 cloves garlic, sliced | 0.5 tsp chilli flakes | 100 ml olive oil | 2 tbsp parsley, chopped | 0.5 tsp salt | 1 baguette", "Warm the oil with the garlic and chilli in a small pan or clay dish over medium heat until the garlic just turns golden, 2–3 min. Add the prawns and salt and cook 2–3 min, turning, until pink. Scatter with parsley and serve sizzling, with bread for the oil."],
+["merluza-verde", "Hake in green sauce", "Merluza en salsa verde", "🐟", "Dinner", 4, 25, "spanish, fish", "4 hake fillets | 4 cloves garlic, chopped | 1 tbsp plain flour | 150 ml white wine | 200 ml fish stock | 4 tbsp parsley, chopped | 100 g frozen peas | 4 tbsp olive oil | 0.5 tsp salt", "Warm the oil in a wide pan and soften the garlic for 1 min without colouring. Stir in the flour, then the wine and stock, and simmer 3 min. Season the hake and lay it in skin side up with the peas. Cook 6–8 min, gently shaking the pan so the sauce thickens, turning the fish halfway. Finish with plenty of parsley."],
+["bacalao-tomate", "Salt cod with tomato and peppers", "Bacalao con tomate", "🐟", "Dinner", 4, 35, "spanish, fish", "600 g desalted cod | 2 onions, sliced | 1 red pepper, in strips | 2 cloves garlic, sliced | 400 g crushed tomato | 1 tsp sugar | 2 tbsp plain flour | 6 tbsp olive oil | 0.5 tsp salt", "Pat the cod dry, dust it with flour and fry in 3 tbsp of the oil for 2 min a side; set aside. Add the rest of the oil and cook the onion and pepper gently for 15 min. Add the garlic, then the tomato, sugar and salt, and simmer 10 min. Nestle in the cod and cook 5 min more, until it flakes."],
+["pimientos-padron", "Padrón peppers", "Pimientos de Padrón", "🫑", "Side", 4, 10, "spanish, tapas, vegan", "300 g padron peppers | 3 tbsp olive oil | 1 tsp salt", "Heat the oil in a wide frying pan over high heat. Add the peppers and fry, tossing, for 3–4 min until blistered all over. Drain briefly on kitchen paper and sprinkle generously with salt. Some are hot and some aren't — that's the fun."],
+["ensalada-mixta", "Spanish mixed salad", "Ensalada mixta", "🥗", "Lunch", 4, 20, "spanish, salad, fish", "1 lettuce | 3 tomatoes, in wedges | 0.5 onion, thinly sliced | 1 carrot, grated | 100 g sweetcorn | 160 g tuna in oil | 2 eggs, hard-boiled | 80 g green olives | 4 tbsp olive oil | 2 tbsp white wine vinegar | 0.5 tsp salt", "Boil the eggs for 10 min, cool them in cold water and peel. Wash and tear the lettuce into a large bowl. Add the tomato, onion, carrot and sweetcorn. Top with the tuna, quartered eggs and olives. Dress at the table with oil, vinegar and salt."],
+["ensaladilla", "Russian potato salad", "Ensaladilla rusa", "🥔", "Side", 6, 40, "spanish, tapas, fish", "800 g potatoes | 2 carrots | 100 g frozen peas | 3 eggs | 240 g tuna in oil | 80 g green olives | 250 g mayonnaise | 60 g roasted red peppers | 0.5 tsp salt", "Boil the whole potatoes and carrots in salted water until tender, 25–30 min, adding the eggs for the last 10 min and the peas for the last 3. Cool, then peel and dice the potatoes and carrots and chop the eggs. Mix with the peas, drained tuna, sliced olives and most of the mayonnaise. Spread on a dish, cover with the rest of the mayonnaise and decorate with strips of red pepper. Chill 1 hour."],
+["huevos-rotos", "Broken eggs with ham", "Huevos rotos con jamón", "🍳", "Dinner", 2, 35, "spanish", "500 g potatoes | 4 eggs | 80 g serrano ham | 5 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 220 °C. Cut the potatoes into thin chips, toss with 3 tbsp of the oil and the salt and roast 25–30 min, turning once, until golden. Fry the eggs in the remaining oil so the yolks stay runny. Pile the chips on plates, top with the eggs and ham, then break the yolks over everything at the table."],
+["patatas-bravas", "Patatas bravas", "Patatas bravas", "🌶️", "Side", 4, 40, "spanish, tapas, vegetarian, spicy", "1 kg potatoes | 5 tbsp olive oil | 1 tsp salt | 1 tbsp plain flour | 1 tbsp hot paprika | 1 tsp sweet paprika | 300 ml vegetable stock | 1 tsp sherry vinegar | 100 g mayonnaise", "Heat the oven to 220 °C. Cut the potatoes into 3 cm chunks, toss with 3 tbsp oil and the salt, and roast 35 min until crisp. For the sauce, warm the rest of the oil, stir in the flour and both paprikas for 30 seconds, then whisk in the stock and simmer 5 min until thick; add the vinegar. Spoon the brava sauce over the potatoes and finish with a little mayonnaise."],
+["champinones-ajillo", "Garlic mushrooms", "Champiñones al ajillo", "🍄", "Side", 4, 15, "spanish, tapas, vegan", "500 g mushrooms, halved | 5 cloves garlic, sliced | 0.5 tsp chilli flakes | 50 ml white wine | 2 tbsp parsley, chopped | 4 tbsp olive oil | 0.5 tsp salt", "Heat the oil over high heat and fry the mushrooms 5–6 min until golden and their liquid has evaporated. Add the garlic and chilli for 1 min, then the wine and salt, and let it bubble away for 2 min. Finish with parsley."],
+["pan-tomate", "Tomato bread", "Pan con tomate", "🍅", "Breakfast", 2, 10, "spanish, vegan", "1 baguette | 2 tomatoes, ripe | 1 clove garlic | 3 tbsp olive oil | 0.5 tsp salt", "Split the bread and toast it. Rub the cut sides lightly with the garlic. Grate the tomatoes on a box grater, throwing away the skins, and spread the pulp over the toast. Drizzle with oil and sprinkle with salt. Add a slice of serrano ham on top if you like."],
+["arroz-pollo", "Chicken rice", "Arroz con pollo", "🍗", "Lunch", 4, 50, "spanish, rice, chicken, budget", "600 g chicken thighs, in chunks | 1 onion, chopped | 1 red pepper, chopped | 2 cloves garlic, chopped | 200 g crushed tomato | 300 g round rice | 900 ml chicken stock | 100 g frozen peas | 1 tsp sweet paprika | 1 pinch saffron | 4 tbsp olive oil | 1 tsp salt", "Brown the seasoned chicken in the oil in a deep pan, 8 min; set aside. Fry the onion and pepper 8 min, add the garlic and paprika, then the tomato for 3 min. Put the chicken back, add the rice and stir to coat. Pour in the hot stock with the saffron and salt and simmer 15 min, then add the peas and cook 3–5 min more until the rice is tender but still a little soupy. Rest 5 min."],
+["fideua", "Seafood noodle paella", "Fideuá", "🍤", "Lunch", 4, 40, "spanish, fish", "350 g fideua noodles | 300 g squid, in rings | 250 g peeled prawns | 2 tomatoes, grated | 3 cloves garlic, chopped | 1 tsp sweet paprika | 1 pinch saffron | 900 ml fish stock | 5 tbsp olive oil | 0.5 tsp salt | 100 g allioli", "Heat the oil in a paella pan and toast the noodles, stirring, until golden; set aside. Fry the squid 3 min and the prawns 1 min, then lift out the prawns. Add the garlic, paprika and tomato and cook 3 min. Return the noodles, pour in the hot stock with the saffron and salt, and cook 8–10 min until absorbed. Lay the prawns on top for the last 2 min, then rest 3 min. Serve with allioli."],
+["crema-calabacin", "Courgette soup", "Crema de calabacín", "🥒", "Dinner", 4, 30, "spanish, soup, vegetarian, budget", "3 courgettes, diced | 1 onion, chopped | 1 leek, sliced | 1 potato, diced | 750 ml vegetable stock | 4 cheese triangles | 3 tbsp olive oil | 0.5 tsp salt | 0.25 tsp black pepper", "Soften the onion and leek in the oil for 8 min. Add the courgette and potato for 3 min, then the stock. Simmer 15–20 min until soft. Blend with the cheese triangles until smooth, season and serve with a drizzle of oil."],
+["sopa-ajo", "Castilian garlic soup", "Sopa castellana de ajo", "🧄", "Dinner", 4, 25, "spanish, soup, budget", "8 cloves garlic, sliced | 150 g baguette, stale, sliced | 50 g serrano ham cubes | 1 tbsp sweet paprika | 1.2 l chicken stock | 4 eggs | 4 tbsp olive oil | 0.5 tsp salt", "Gently fry the garlic in the oil until golden. Add the bread and ham and toast for 2 min, then stir in the paprika off the heat. Add the stock and salt, bring to a simmer and cook 10 min. Crack in the eggs (or stir them in beaten) and cook 3 min until just set."],
+["porrusalda", "Leek and potato soup", "Porrusalda", "🥬", "Dinner", 4, 40, "spanish, soup, vegan, budget", "4 leeks, sliced | 2 carrots, sliced | 500 g potatoes, in chunks | 2 cloves garlic, sliced | 1.2 l vegetable stock | 3 tbsp olive oil | 0.5 tsp salt", "Soften the garlic and leeks in the oil for 8 min without letting them colour. Add the carrots and potatoes and stir for 2 min. Pour in the stock, season and simmer 25 min, until the potatoes start to break up and thicken the broth. Traditionally served with salt cod, but lovely on its own."],
+["marmitako", "Basque tuna and potato stew", "Marmitako", "🐟", "Lunch", 4, 50, "spanish, fish", "500 g tuna steak, in cubes | 800 g potatoes | 1 onion, chopped | 1 green pepper, chopped | 1 red pepper, chopped | 2 cloves garlic, chopped | 200 g crushed tomato | 1 tsp sweet paprika | 1 l fish stock | 4 tbsp olive oil | 1 tsp salt", "Fry the onion, peppers and garlic in the oil for 10 min. Add the paprika and tomato and cook 3 min. Add the potatoes, broken into chunks, stir, then pour in the stock and simmer 20–25 min until tender. Season the tuna, add it off the heat, cover and leave 5 min — the heat of the stew cooks it without drying it out."],
+["huevos-flamenca", "Flamenco eggs", "Huevos a la flamenca", "🍳", "Dinner", 4, 35, "spanish", "1 onion, chopped | 1 red pepper, diced | 2 cloves garlic, chopped | 400 g crushed tomato | 100 g chorizo, diced | 150 g frozen peas | 8 eggs | 50 g serrano ham cubes | 3 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 200 °C. Fry the onion, pepper and garlic in the oil for 10 min, add the chorizo for 2 min, then the tomato, peas and salt, and simmer 10 min. Spoon into four small ovenproof dishes (or one large one), make hollows and crack in two eggs each. Scatter over the ham and bake 8–10 min until the whites set."],
+["revuelto-esparragos", "Scrambled eggs with asparagus and mushrooms", "Revuelto de espárragos y champiñones", "🍳", "Dinner", 2, 15, "spanish, vegetarian", "250 g green asparagus, in pieces | 150 g mushrooms, sliced | 5 eggs | 1 clove garlic, chopped | 2 tbsp olive oil | 0.5 tsp salt", "Fry the asparagus in the oil for 4 min, add the mushrooms and garlic and cook 4 min more. Beat the eggs with the salt, pour them into the pan over low heat and stir slowly until creamy and just set. Serve straight away with bread."],
+["pollo-almendras", "Chicken in almond sauce", "Pollo en salsa de almendras", "🍗", "Dinner", 4, 50, "spanish, chicken", "800 g chicken thighs | 60 g almonds | 3 cloves garlic | 30 g baguette | 1 onion, chopped | 150 ml white wine | 300 ml chicken stock | 1 pinch saffron | 4 tbsp olive oil | 1 tsp salt", "Brown the seasoned chicken in the oil and set it aside. In the same oil fry the almonds, garlic and bread until golden, then pound or blend them with a little of the stock into a paste. Soften the onion in the pan for 8 min, add the wine and reduce by half. Return the chicken with the stock, saffron and almond paste, cover and simmer 25 min, until tender and the sauce is thick."],
+["lomo-pimientos", "Pork loin with peppers", "Lomo con pimientos", "🫑", "Dinner", 4, 30, "spanish, meat", "600 g pork loin, in thin fillets | 2 red peppers, in strips | 2 green peppers, in strips | 1 onion, sliced | 3 cloves garlic, sliced | 4 tbsp olive oil | 1 tsp salt", "Cook the onion and peppers slowly in 3 tbsp of the oil with half the salt for 20 min, until soft and sweet. Meanwhile season the pork and sear it in the rest of the oil over high heat, 1–2 min a side, adding the garlic at the end. Serve the pork on the peppers."],
+["carrilleras", "Pork cheeks in red wine", "Carrilleras al vino tinto", "🍷", "Dinner", 4, 150, "spanish, meat, batch", "1 kg pork cheeks | 2 onions, chopped | 2 carrots, chopped | 3 cloves garlic | 400 ml red wine | 300 ml chicken stock | 1 tbsp plain flour | 1 bay leaf | 4 tbsp olive oil | 1 tsp salt | 0.5 tsp black pepper", "Season the cheeks, dust with flour and brown them well in the oil; set aside. Soften the onions, carrots and garlic for 10 min. Pour in the wine and reduce by half, then add the stock, bay leaf and cheeks. Cover and simmer very gently for 2 hours (or 35 min in a pressure cooker) until spoon-tender. Blend the sauce if you like it smooth. Great with mashed potato."],
+["arroz-horno", "Valencian oven rice", "Arroz al horno", "🥘", "Lunch", 4, 70, "spanish, rice, oven", "400 g pork ribs, in pieces | 150 g black pudding, sliced | 400 g cooked chickpeas | 2 tomatoes | 1 potato, sliced | 10 cloves garlic | 320 g round rice | 800 ml chicken stock | 1 tsp sweet paprika | 1 pinch saffron | 5 tbsp olive oil | 1 tsp salt", "Heat the oven to 220 °C. Brown the ribs in the oil in an ovenproof dish, then add the black pudding, potato slices, one halved tomato and the garlic cloves for 3 min; set aside. Grate the other tomato into the pan with the paprika and fry 2 min, then stir in the rice and drained chickpeas. Pour in the hot stock with the saffron and salt. Arrange the meats, potato, tomato and garlic on top and bake 18–20 min until the rice is cooked and dry. Rest 5 min."],
+["torrijas", "Spanish French toast", "Torrijas", "🍞", "Dessert", 6, 30, "spanish, sweet, vegetarian", "1 baguette, stale | 750 ml milk | 1 cinnamon stick | 1 lemon | 80 g sugar | 3 eggs | 300 ml sunflower oil | 1 tsp cinnamon", "Warm the milk with the cinnamon stick, a strip of lemon peel and half the sugar, and let it infuse for 10 min. Cut the bread into 2 cm slices and soak them in the milk for a few minutes. Dip each slice in beaten egg and fry in hot oil until golden on both sides. Drain on paper and coat in the rest of the sugar mixed with the ground cinnamon."],
+["arroz-leche", "Rice pudding", "Arroz con leche", "🍚", "Dessert", 6, 60, "spanish, sweet, vegetarian", "150 g round rice | 1.25 l milk | 120 g sugar | 1 cinnamon stick | 1 lemon | 1 tsp cinnamon", "Bring the milk to the boil with the cinnamon stick and a strip of lemon peel. Add the rice and simmer very gently for 45–50 min, stirring often so it doesn't catch. Stir in the sugar for the last 5 min. Remove the cinnamon and peel, pour into bowls and dust with ground cinnamon. Serve cold or warm."],
+["flan", "Caramel custard", "Flan de huevo", "🍮", "Dessert", 6, 60, "spanish, sweet, vegetarian", "4 eggs | 500 ml milk | 200 g sugar | 1 cinnamon stick | 1 lemon", "Melt 100 g of the sugar in a pan until amber and pour it into a mould (or 6 ramekins), tilting to coat. Warm the milk with the cinnamon and a strip of lemon peel, then let it cool slightly and remove them. Whisk the eggs with the rest of the sugar, stir in the milk and pour into the mould. Bake in a water bath at 170 °C for 40–50 min (25 min for ramekins) until just set. Chill at least 4 hours, then turn out."],
+["bizcocho-yogur", "Yogurt sponge cake", "Bizcocho de yogur", "🍰", "Baking", 8, 55, "spanish, sweet, vegetarian, kids", "125 g plain yogurt | 3 eggs | 200 g sugar | 110 ml sunflower oil | 240 g plain flour | 16 g baking powder | 1 lemon, zested", "Heat the oven to 180 °C and grease a loaf tin or 22 cm round tin. Whisk the eggs and sugar until pale, then whisk in the yogurt, oil and lemon zest. Fold in the flour sifted with the baking powder. Pour into the tin and bake 35–40 min, until a skewer comes out clean. Let it cool before slicing."],
+["solomillo-whisky", "Pork tenderloin with garlic and whisky", "Solomillo al whisky", "🥃", "Dinner", 4, 25, "spanish, meat", "600 g pork tenderloin, in medallions | 8 cloves garlic, sliced | 100 ml whisky | 150 ml chicken stock | 1 lemon, juiced | 4 tbsp olive oil | 0.5 tsp salt", "Season the medallions and brown them in the oil over high heat, 2 min a side; set aside. Lower the heat and fry the garlic until golden. Add the whisky and let it bubble 1 min, then the stock and lemon juice, and simmer 5 min. Return the pork and cook 2–3 min more. Serve with chips or bread to mop up the sauce."],
+["empanada-atun", "Galician tuna pie", "Empanada gallega de atún", "🥧", "Lunch", 6, 60, "spanish, fish, batch", "2 puff pastry sheets | 2 onions, thinly sliced | 1 red pepper, in strips | 1 green pepper, in strips | 240 g tuna in oil | 200 g tomato sauce | 2 eggs | 1 tsp sweet paprika | 3 tbsp olive oil | 0.5 tsp salt", "Cook the onions and peppers slowly in the oil for 20 min. Stir in the paprika and tomato sauce for 5 min, then the drained tuna, one chopped hard-boiled egg and the salt; let it cool. Heat the oven to 200 °C. Lay one pastry sheet on a lined tray, spread the filling leaving a border, cover with the second sheet and seal the edges. Brush with the other egg, beaten, prick the top and bake 30 min until golden. Good warm or cold."],
+["sandwich-mixto", "Ham and cheese toastie", "Sándwich mixto", "🥪", "Lunch", 2, 10, "spanish, kids", "4 slices sandwich bread | 4 slices cooked ham | 4 slices cheese | 1 tbsp butter", "Butter the bread on the outside. Fill with the ham and cheese and cook in a dry frying pan over medium heat (or a sandwich press) for 2–3 min a side, pressing down, until golden and melted."],
+["escalivada", "Roasted vegetable salad", "Escalivada", "🍆", "Side", 4, 60, "spanish, vegan, oven", "2 aubergines | 2 red peppers | 2 onions | 4 tbsp olive oil | 1 tbsp sherry vinegar | 1 clove garlic, chopped | 0.5 tsp salt", "Heat the oven to 200 °C. Rub the whole vegetables with a little of the oil and roast 45–50 min, turning halfway, until soft and charred. Cover and leave 10 min to steam, then peel and tear into strips. Dress with the rest of the oil, the vinegar, garlic and salt. Lovely on toast, with or without goat's cheese."],
+["judias-patatas", "Green beans with potatoes", "Judías verdes con patatas", "🥔", "Dinner", 4, 30, "spanish, vegan, budget", "500 g green beans | 500 g potatoes, in chunks | 3 cloves garlic, sliced | 1 tsp sweet paprika | 4 tbsp olive oil | 0.5 tsp salt", "Boil the potatoes in salted water for 8 min, add the beans and cook 10 min more until both are tender; drain. Fry the garlic in the oil until golden, take the pan off the heat and stir in the paprika. Pour over the vegetables, toss and season."],
+["arroz-cubana", "Cuban-style rice", "Arroz a la cubana", "🍳", "Dinner", 4, 25, "spanish, rice, vegetarian, kids, budget", "300 g long grain rice | 2 cloves garlic | 400 g tomato sauce | 4 eggs | 2 bananas | 4 tbsp olive oil | 0.5 tsp salt", "Fry the whole garlic cloves in 1 tbsp of the oil, add the rice and stir, then cook it in plenty of salted water for 15 min and drain. Warm the tomato sauce. Fry the bananas, halved lengthwise, in a little oil until golden, then fry the eggs. Press the rice into a cup, turn it out onto plates and serve with the tomato, egg and banana."],
+["sopa-fideos", "Chicken noodle soup", "Sopa de fideos con pollo", "🍜", "Dinner", 4, 50, "spanish, soup, chicken, budget", "500 g chicken pieces | 1 leek | 2 carrots | 1 stick celery | 1 onion | 100 g thin noodles | 1 tsp salt | 2 tbsp parsley, chopped", "Put the chicken, leek, carrots, celery and onion in a pot with 2 l cold water and the salt. Bring to the boil, skim and simmer 40 min. Strain, keeping the carrots, and shred the chicken off the bone. Bring the broth back to the boil, add the noodles and cook 3–4 min, then return the chicken and the chopped carrot. Finish with parsley."],
+["merluza-romana", "Battered hake", "Merluza a la romana", "🐟", "Dinner", 4, 25, "spanish, fish, kids", "4 hake fillets | 2 eggs | 80 g plain flour | 200 ml sunflower oil | 1 lemon | 0.5 tsp salt | 1 lettuce", "Cut the hake into pieces, season and pat dry. Dust in flour, then dip in beaten egg. Fry in hot oil a few at a time, 2–3 min a side, until golden. Drain on paper and serve with lemon wedges and a lettuce salad."],
+["calamares-encebollados", "Squid with slow-cooked onions", "Calamares encebollados", "🦑", "Dinner", 4, 40, "spanish, fish", "600 g squid, in rings | 3 onions, sliced | 2 cloves garlic, chopped | 100 ml white wine | 1 bay leaf | 4 tbsp olive oil | 0.5 tsp salt | 2 tbsp parsley, chopped", "Cook the onions slowly in the oil with a pinch of salt for 20 min, until soft and golden. Add the garlic and squid and cook 5 min. Pour in the wine, add the bay leaf and the rest of the salt, cover and simmer 15–20 min until the squid is tender. Finish with parsley."],
+["merluza-gallega", "Galician-style hake with potatoes", "Merluza a la gallega", "🐟", "Dinner", 4, 35, "spanish, fish", "4 hake fillets | 800 g potatoes, in thick slices | 1 onion, quartered | 1 bay leaf | 5 cloves garlic, sliced | 1 tsp sweet paprika | 6 tbsp olive oil | 1 tsp salt", "Simmer the potatoes with the onion, bay leaf and salt in water for 15 min. Add the hake and cook 6–8 min, until it flakes; drain and arrange on a dish. Fry the garlic in the oil until golden, take it off the heat, stir in the paprika and pour over the fish and potatoes."],
+["dorada-horno", "Baked sea bream with potatoes", "Dorada al horno", "🐟", "Dinner", 2, 40, "spanish, fish, oven", "2 sea bream, cleaned | 500 g potatoes | 1 onion | 1 lemon | 3 cloves garlic, chopped | 100 ml white wine | 4 tbsp olive oil | 2 tbsp parsley, chopped | 1 tsp salt", "Heat the oven to 200 °C. Slice the potatoes and onion thinly, toss with half the oil and salt and bake 20 min. Lay the fish on top with lemon slices inside and on top, pour over the wine, and spoon over the rest of the oil mixed with the garlic and parsley. Bake 18–20 min, until the flesh lifts easily from the bone."],
+["atun-tomate", "Tuna in tomato sauce", "Atún con tomate", "🐟", "Dinner", 4, 30, "spanish, fish", "600 g tuna steak, in cubes | 2 onions, chopped | 1 green pepper, chopped | 2 cloves garlic | 600 g crushed tomato | 1 tsp sugar | 100 ml white wine | 4 tbsp olive oil | 1 tsp salt", "Fry the onion, pepper and garlic slowly in the oil for 15 min. Add the wine, tomato, sugar and salt and simmer 15 min. Season the tuna, add it to the sauce and cook 3–4 min only — tuna dries out if it's overcooked."],
+["mejillones-marinera", "Mussels in tomato sauce", "Mejillones a la marinera", "🦪", "Dinner", 4, 30, "spanish, fish", "1.5 kg mussels | 1 onion, chopped | 3 cloves garlic, chopped | 200 g crushed tomato | 150 ml white wine | 1 tsp sweet paprika | 0.5 tsp chilli flakes | 3 tbsp olive oil | 2 tbsp parsley, chopped | 1 baguette", "Scrub the mussels and pull off the beards. Steam them open in a covered pot with the wine, 4–5 min; strain and keep the liquid, throwing away any that stay shut. Fry the onion and garlic in the oil for 8 min, add the paprika, chilli and tomato and cook 5 min, then the mussel liquid for 5 min more. Return the mussels, toss and finish with parsley. Bread is essential."],
+["pechuga-empanada", "Breaded chicken fillets", "Pechugas empanadas", "🍗", "Dinner", 4, 25, "spanish, chicken, kids", "600 g chicken breast, thinly sliced | 2 eggs | 100 g breadcrumbs | 1 clove garlic | 2 tbsp parsley, chopped | 150 ml sunflower oil | 0.5 tsp salt | 1 lemon | 1 lettuce", "Season the chicken. Beat the eggs with the grated garlic and chopped parsley. Dip each fillet in egg, then in breadcrumbs, pressing well. Shallow-fry in hot oil for 2–3 min a side until golden, and drain on paper. Serve with lemon and a lettuce salad."],
+["ensalada-garbanzos", "Chickpea salad", "Ensalada de garbanzos", "🥗", "Lunch", 4, 15, "spanish, legumes, salad, vegan", "800 g cooked chickpeas | 1 red pepper | 1 green pepper | 1 red onion | 2 tomatoes | 80 g black olives | 2 tbsp parsley, chopped | 4 tbsp olive oil | 2 tbsp sherry vinegar | 0.5 tsp salt", "Rinse and drain the chickpeas. Dice the peppers, onion and tomatoes small and mix them with the chickpeas, olives and parsley. Dress with the oil, vinegar and salt. Even better after an hour in the fridge."],
+["natillas", "Spanish custard", "Natillas caseras", "🍮", "Dessert", 6, 25, "spanish, sweet, vegetarian", "1 l milk | 6 eggs | 150 g sugar | 30 g cornflour | 1 cinnamon stick | 1 lemon | 1 tsp cinnamon | 6 maria biscuits", "Warm 900 ml of the milk with the cinnamon stick and a strip of lemon peel; infuse 10 min and remove them. Whisk the egg yolks (save the whites for something else) with the sugar, cornflour and the rest of the cold milk. Pour in the hot milk, whisking, then return it all to the pan and stir over low heat until it thickens — don't let it boil. Pour into bowls, top each with a biscuit and dust with cinnamon. Chill."],
+["tarta-queso", "Basque burnt cheesecake", "Tarta de queso al horno", "🍰", "Dessert", 8, 60, "spanish, sweet, vegetarian", "600 g cream cheese | 4 eggs | 200 g sugar | 300 ml whipping cream | 20 g plain flour", "Heat the oven to 210 °C. Line a 22 cm tin with crumpled baking paper. Beat the cream cheese with the sugar until smooth, then beat in the eggs one at a time, then the cream and flour. Pour into the tin and bake 40–45 min, until deeply browned on top but still wobbly in the centre. Let it cool completely — it sets as it cools."],
+["bolognese", "Spaghetti bolognese", "Espaguetis a la boloñesa", "🍝", "Dinner", 4, 60, "pasta, meat, kids, batch", "400 g spaghetti | 500 g beef mince | 1 onion, finely chopped | 1 carrot, finely chopped | 1 stick celery, finely chopped | 2 cloves garlic, chopped | 800 g crushed tomato | 150 ml red wine | 1 tsp dried oregano | 3 tbsp olive oil | 1 tsp salt | 40 g parmesan, grated", "Fry the onion, carrot and celery in the oil for 10 min. Add the garlic and mince and brown for 8 min, breaking it up. Pour in the wine and let it bubble away, then add the tomato, oregano and salt. Simmer gently 30–40 min, adding a splash of water if it gets too thick. Cook the spaghetti, toss it with the sauce and serve with parmesan."],
+["carbonara", "Spaghetti carbonara", "Espaguetis a la carbonara", "🍝", "Dinner", 4, 20, "pasta", "400 g spaghetti | 150 g bacon, diced | 4 eggs | 60 g parmesan, grated | 0.5 tsp black pepper | 1 tsp salt", "Cook the spaghetti in well-salted water. Meanwhile fry the bacon in a dry pan until crisp. Whisk 3 egg yolks and 1 whole egg with the parmesan and plenty of pepper. Drain the pasta, keeping a cup of the water, and toss it off the heat with the bacon and its fat. Stir in the egg mixture with splashes of pasta water until creamy — no cream needed."],
+["pasta-pesto", "Pasta with pesto, green beans and potato", "Pasta al pesto", "🌿", "Dinner", 4, 20, "pasta, vegetarian", "400 g penne | 200 g green beans, in short pieces | 1 potato, in small cubes | 190 g pesto | 30 g parmesan, grated", "Boil the potato in salted water for 5 min, add the pasta, and add the beans for the last 6 min. Drain, keeping a little of the water. Toss everything with the pesto, loosening it with pasta water, and serve with parmesan."],
+["macarrones-chorizo", "Macaroni with tomato and chorizo", "Macarrones con tomate y chorizo", "🍝", "Dinner", 4, 30, "spanish, pasta, kids, budget", "400 g macaroni | 150 g chorizo, diced | 1 onion, chopped | 400 g tomato sauce | 100 g shredded cheese | 2 tbsp olive oil | 0.5 tsp salt", "Cook the macaroni in salted water. Fry the onion in the oil for 8 min, add the chorizo for 3 min, then the tomato sauce for 5 min. Mix with the drained pasta, tip into an ovenproof dish, cover with the cheese and grill 5 min until bubbling."],
+["pasta-atun", "Pasta with tuna and tomato", "Pasta con atún y tomate", "🐟", "Dinner", 4, 20, "pasta, fish, kids, budget", "400 g penne | 240 g tuna in oil | 1 onion, chopped | 400 g crushed tomato | 1 tsp dried oregano | 2 tbsp olive oil | 0.5 tsp salt | 50 g shredded cheese", "Cook the pasta. Fry the onion in the oil for 8 min, add the tomato, oregano and salt and simmer 10 min. Stir in the drained tuna and toss with the pasta. Top with the cheese."],
+["arrabbiata", "Penne arrabbiata", "Macarrones all'arrabbiata", "🌶️", "Dinner", 4, 20, "pasta, vegan, spicy, budget", "400 g penne | 4 cloves garlic, sliced | 1 tsp chilli flakes | 800 g crushed tomato | 4 tbsp olive oil | 2 tbsp parsley, chopped | 0.5 tsp salt", "Warm the oil with the garlic and chilli until fragrant, about 2 min. Add the tomato and salt and simmer 12–15 min. Toss with the cooked penne and the parsley."],
+["lasana", "Beef lasagne", "Lasaña de carne", "🍝", "Dinner", 6, 90, "pasta, meat, oven, batch, kids", "12 lasagne sheets | 500 g beef mince | 1 onion, chopped | 1 carrot, chopped | 2 cloves garlic, chopped | 600 g crushed tomato | 50 g butter | 50 g plain flour | 750 ml milk | 0.25 tsp nutmeg | 150 g shredded cheese | 3 tbsp olive oil | 1 tsp salt", "For the ragù, fry the onion, carrot and garlic in the oil for 8 min, brown the mince, then add the tomato and half the salt and simmer 20 min. For the béchamel, melt the butter, stir in the flour for 1 min, then whisk in the milk and cook 8 min until thick; season with the nutmeg and the rest of the salt. Heat the oven to 190 °C. Layer ragù, sheets and béchamel in a dish three times, finishing with béchamel and cheese. Bake 35–40 min and rest 10 min before cutting."],
+["canelones", "Meat cannelloni", "Canelones de carne", "🍝", "Dinner", 4, 75, "spanish, pasta, meat, oven", "16 cannelloni sheets | 300 g mixed mince | 200 g chicken breast, finely chopped | 1 onion, chopped | 1 tomato, grated | 50 g butter | 50 g plain flour | 750 ml milk | 0.25 tsp nutmeg | 80 g shredded cheese | 3 tbsp olive oil | 1 tsp salt", "Soak or cook the cannelloni sheets as the packet says and lay them out on a clean cloth. Fry the onion in the oil for 10 min, add both meats and cook 10 min, then the tomato for 5 min; season and chop or blend roughly. Make a béchamel with the butter, flour, milk, nutmeg and a pinch of salt. Stir a few spoonfuls of béchamel into the filling, roll it up in the sheets and lay them in a dish. Cover with the rest of the béchamel and the cheese and bake at 200 °C for 20 min."],
+["pasta-champinones", "Creamy mushroom pasta", "Pasta con champiñones y nata", "🍄", "Dinner", 4, 25, "pasta, vegetarian", "400 g spaghetti | 400 g mushrooms, sliced | 2 cloves garlic, chopped | 200 ml cooking cream | 40 g parmesan, grated | 2 tbsp olive oil | 2 tbsp parsley, chopped | 0.5 tsp salt | 0.25 tsp black pepper", "Fry the mushrooms in the oil over high heat for 6–8 min until golden, then add the garlic for 1 min. Pour in the cream, season and simmer 3 min. Toss with the cooked pasta, the parmesan and a splash of pasta water, and finish with parsley."],
+["ensalada-pasta", "Pasta salad with tuna", "Ensalada de pasta", "🥗", "Lunch", 4, 20, "pasta, salad, fish, kids", "300 g spiral pasta | 160 g tuna in oil | 200 g cherry tomatoes, halved | 100 g sweetcorn | 0.5 cucumber, diced | 80 g green olives | 4 tbsp olive oil | 1 tbsp white wine vinegar | 0.5 tsp salt", "Cook the pasta, rinse it under cold water and drain well. Toss with the tomatoes, cucumber, sweetcorn, olives and drained tuna. Dress with the oil, vinegar and salt. Keeps 2 days in the fridge — good for lunch boxes."],
+["risotto-setas", "Mushroom risotto", "Risotto de setas", "🍄", "Dinner", 4, 40, "rice, vegetarian", "320 g round rice | 400 g mixed mushrooms | 1 onion, finely chopped | 2 cloves garlic, chopped | 150 ml white wine | 1.2 l vegetable stock | 40 g butter | 50 g parmesan, grated | 2 tbsp olive oil | 0.5 tsp salt", "Keep the stock hot. Fry the mushrooms in the oil until golden and set aside. Soften the onion and garlic in half the butter for 6 min, add the rice and toast 2 min. Add the wine, then the stock a ladle at a time, stirring, for about 18 min. Stir in the mushrooms, the rest of the butter and the parmesan, cover and rest 2 min."],
+["arroz-tres-delicias", "Egg fried rice with ham and prawns", "Arroz tres delicias", "🍚", "Dinner", 4, 25, "rice, kids, budget", "300 g long grain rice | 3 eggs | 150 g cooked ham, diced | 150 g frozen peas | 2 carrots, diced | 200 g peeled prawns | 3 tbsp soy sauce | 3 tbsp sunflower oil | 2 spring onions, sliced", "Cook the rice and spread it out to cool (day-old rice is best). Scramble the eggs in 1 tbsp of the oil and set aside. Stir-fry the carrots 3 min, then add the peas, ham and prawns for 3 min. Add the rest of the oil and the rice and fry over high heat for 4–5 min. Stir in the egg, soy sauce and spring onions."],
+["shakshuka", "Shakshuka", "Shakshuka", "🍳", "Dinner", 4, 30, "vegetarian", "1 onion, chopped | 2 red peppers, sliced | 3 cloves garlic, chopped | 1 tsp cumin | 1 tsp smoked paprika | 0.5 tsp chilli flakes | 800 g crushed tomato | 6 eggs | 100 g feta | 2 tbsp parsley, chopped | 3 tbsp olive oil | 0.5 tsp salt", "Soften the onion and peppers in the oil for 10 min. Add the garlic and spices for 1 min, then the tomato and salt, and simmer 10 min until thick. Make hollows, crack in the eggs, cover and cook 6–8 min until the whites set. Crumble over the feta and parsley and serve with bread."],
+["ensalada-griega", "Greek salad", "Ensalada griega", "🥗", "Lunch", 4, 15, "salad, vegetarian", "4 tomatoes, in wedges | 1 cucumber, sliced | 1 red onion, thinly sliced | 1 green pepper, sliced | 200 g feta | 80 g black olives | 1 tsp dried oregano | 4 tbsp olive oil | 1 tbsp white wine vinegar | 0.5 tsp salt", "Combine the vegetables in a wide bowl. Lay the feta on top in a slab, scatter with olives and oregano, and dress with the oil, vinegar and salt. Leave 10 min before eating so the juices mingle."],
+["caprese", "Tomato and mozzarella salad", "Ensalada caprese", "🍅", "Side", 4, 10, "salad, vegetarian", "4 tomatoes, sliced | 250 g mozzarella | 1 bunch basil | 3 tbsp olive oil | 1 tbsp balsamic vinegar | 0.5 tsp salt", "Overlap slices of tomato and mozzarella on a plate. Tuck in the basil leaves, season with salt and drizzle with the oil and a little balsamic."],
+["pimientos-rellenos", "Stuffed peppers", "Pimientos rellenos de carne y arroz", "🫑", "Dinner", 4, 60, "meat, oven, rice", "4 red peppers | 300 g mixed mince | 120 g round rice | 1 onion, chopped | 2 cloves garlic, chopped | 200 g tomato sauce | 60 g shredded cheese | 2 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 190 °C. Cut the tops off the peppers and scoop out the seeds. Boil the rice for 10 min and drain. Fry the onion and garlic in the oil for 8 min, add the mince and brown it, then stir in the tomato sauce, rice and salt. Fill the peppers, top with the cheese, stand them in a dish with a splash of water and bake 40 min."],
+["calabacines-rellenos", "Tuna-stuffed courgettes", "Calabacines rellenos de atún", "🥒", "Dinner", 4, 50, "fish, oven", "2 courgettes | 1 onion, chopped | 160 g tuna in oil | 200 g tomato sauce | 80 g shredded cheese | 2 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 200 °C. Halve the courgettes lengthwise, scoop out the flesh leaving a 1 cm shell, and chop the flesh. Bake the shells for 10 min. Fry the onion in the oil for 6 min, add the chopped courgette for 5 min, then the tomato sauce and tuna; season. Fill the shells, cover with cheese and bake 15–20 min until golden."],
+["berenjenas-rellenas", "Stuffed aubergines", "Berenjenas rellenas de carne", "🍆", "Dinner", 4, 60, "meat, oven", "2 aubergines | 300 g beef mince | 1 onion, chopped | 2 cloves garlic, chopped | 200 g crushed tomato | 80 g shredded cheese | 3 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 200 °C. Halve the aubergines, score the flesh, drizzle with 1 tbsp oil and bake cut side up for 25 min until soft. Scoop out and chop the flesh. Fry the onion and garlic in the rest of the oil for 6 min, brown the mince, then add the aubergine flesh, tomato and salt and cook 10 min. Fill the skins, cover with cheese and bake 15 min."],
+["noquis", "Gnocchi with tomato and mozzarella", "Ñoquis con tomate y mozzarella", "🧀", "Dinner", 4, 25, "vegetarian", "800 g gnocchi | 2 cloves garlic, sliced | 400 g crushed tomato | 125 g mozzarella | 1 bunch basil | 2 tbsp olive oil | 0.5 tsp salt | 30 g parmesan, grated", "Warm the garlic in the oil, add the tomato and salt and simmer 10 min. Boil the gnocchi until they float, drain and stir them into the sauce with torn basil. Tip into a dish, scatter with the mozzarella and parmesan and grill 5–8 min until bubbling."],
+["ensalada-cuscus", "Couscous salad", "Ensalada de cuscús", "🥗", "Lunch", 4, 15, "salad, vegan", "250 g couscous | 250 ml vegetable stock | 1 cucumber, diced | 200 g cherry tomatoes, halved | 1 red pepper, diced | 400 g cooked chickpeas | 1 lemon, juiced | 1 bunch mint | 4 tbsp olive oil | 0.5 tsp salt", "Pour the boiling stock over the couscous, cover for 5 min and fluff it with a fork. Let it cool a little, then toss with the vegetables, drained chickpeas and chopped mint. Dress with the lemon juice, oil and salt. Keeps well for packed lunches."],
+["ensalada-quinoa", "Quinoa, avocado and black bean salad", "Ensalada de quinoa", "🥑", "Lunch", 4, 25, "salad, vegan", "200 g quinoa | 400 g cooked black beans | 1 avocado | 200 g cherry tomatoes, halved | 150 g sweetcorn | 0.5 red onion, finely chopped | 1 lime, juiced | 1 bunch coriander | 3 tbsp olive oil | 0.5 tsp cumin | 0.5 tsp salt", "Rinse the quinoa and simmer it in twice its volume of salted water for 12–15 min; drain and cool. Toss with the rinsed beans, sweetcorn, tomatoes and onion. Dress with the lime, oil, cumin and salt, then fold in the avocado and coriander just before eating."],
+["pizza-margarita", "Homemade pizza margherita", "Pizza margarita casera", "🍕", "Dinner", 2, 25, "vegetarian, kids, oven", "1 pizza base | 100 g crushed tomato | 125 g mozzarella | 50 g shredded cheese | 1 tsp dried oregano | 1 tbsp olive oil | 1 bunch basil", "Heat the oven as hot as it goes (250 °C). Roll out the pizza base on a tray and spread with the tomato seasoned with the oregano and a pinch of salt. Tear over the mozzarella and add the shredded cheese. Bake 10–12 min until crisp, then finish with basil and a drizzle of oil."],
+["pizza-jamon", "Ham and mushroom pizza", "Pizza de jamón y champiñones", "🍕", "Dinner", 2, 25, "kids, oven", "1 pizza base | 100 g crushed tomato | 100 g cooked ham | 100 g mushrooms, sliced | 125 g mozzarella | 50 g shredded cheese | 1 tsp dried oregano | 1 tbsp olive oil", "Heat the oven to 250 °C. Roll out the base on a tray and spread with the tomato and oregano. Add the ham, mushrooms, torn mozzarella and shredded cheese and drizzle with oil. Bake 10–12 min until golden and crisp."],
+["pasta-primavera", "Spring vegetable pasta", "Pasta primavera", "🥦", "Dinner", 4, 25, "pasta, vegetarian", "400 g penne | 1 courgette, diced | 200 g green asparagus, in pieces | 150 g frozen peas | 200 g cherry tomatoes | 2 cloves garlic, sliced | 1 lemon, zested and juiced | 40 g parmesan, grated | 4 tbsp olive oil | 0.5 tsp salt", "Cook the pasta, adding the asparagus and peas for the last 3 min. Meanwhile fry the courgette in the oil for 5 min, then add the garlic and tomatoes for 2 min. Toss with the drained pasta, lemon zest and juice, parmesan and a splash of pasta water."],
+["parmigiana", "Aubergine parmigiana", "Berenjenas a la parmesana", "🍆", "Dinner", 4, 70, "vegetarian, oven, batch", "3 aubergines, sliced | 600 g crushed tomato | 2 cloves garlic, sliced | 250 g mozzarella | 60 g parmesan, grated | 1 bunch basil | 5 tbsp olive oil | 1 tsp salt", "Heat the oven to 200 °C. Brush the aubergine slices with oil and roast them on trays for 20 min until soft. Simmer the tomato with the garlic and salt for 15 min. Layer sauce, aubergine, mozzarella, basil and parmesan in a dish three times, finishing with sauce and parmesan. Bake 30 min and rest 10 min before serving."],
+["pollo-limon", "Lemon chicken traybake", "Pollo al limón al horno", "🍋", "Dinner", 4, 60, "chicken, oven", "1 kg chicken pieces | 800 g potatoes, in wedges | 2 lemons | 6 cloves garlic | 1 tsp dried rosemary | 1 tsp dried thyme | 4 tbsp olive oil | 1 tsp salt | 0.5 tsp black pepper", "Heat the oven to 200 °C. Toss the potatoes with half the oil and salt in a roasting tin. Rub the chicken with the rest of the oil and salt, the pepper, herbs and the juice of one lemon, and lay it on top with the whole garlic cloves and the second lemon cut in wedges. Roast 50–55 min, basting once, until the chicken is golden and cooked through."],
+["pollo-curry", "Chicken curry", "Pollo al curry", "🍛", "Dinner", 4, 40, "chicken, batch", "700 g chicken thighs, in chunks | 1 onion, chopped | 3 cloves garlic, chopped | 20 g ginger, grated | 2 tbsp curry powder | 1 tsp turmeric | 400 g crushed tomato | 400 ml coconut milk | 3 tbsp sunflower oil | 1 tsp salt | 300 g long grain rice", "Fry the onion in the oil for 8 min, add the garlic and ginger for 1 min, then the spices for 30 seconds. Add the chicken and stir to coat, then the tomato, coconut milk and salt. Simmer 20–25 min until the chicken is tender and the sauce is thick. Serve with rice."],
+["fajitas", "Chicken fajitas", "Fajitas de pollo", "🌯", "Dinner", 4, 25, "chicken, kids", "600 g chicken breast, in strips | 1 red pepper, sliced | 1 green pepper, sliced | 1 onion, sliced | 1 tsp cumin | 1 tsp smoked paprika | 0.5 tsp dried oregano | 1 lime | 8 tortilla wraps | 1 avocado | 100 g greek yogurt | 3 tbsp sunflower oil | 0.5 tsp salt", "Toss the chicken with the spices, oregano, salt and the juice of half the lime. Stir-fry the peppers and onion in half the oil over high heat for 5 min; set aside. Cook the chicken in the rest of the oil for 5–6 min until golden, then put the vegetables back. Warm the tortillas and serve with sliced avocado, yogurt and lime wedges."],
+["salteado-pollo", "Chicken and vegetable stir-fry", "Salteado de pollo y verduras", "🥡", "Dinner", 4, 25, "chicken", "500 g chicken breast, in strips | 1 broccoli, in florets | 1 red pepper, sliced | 2 carrots, in batons | 3 cloves garlic, chopped | 20 g ginger, grated | 4 tbsp soy sauce | 1 tbsp honey | 1 tsp cornflour | 3 tbsp sunflower oil | 300 g long grain rice", "Mix the soy sauce, honey and cornflour with 3 tbsp water. Stir-fry the chicken in half the oil over high heat for 5 min; set aside. Stir-fry the vegetables in the rest of the oil for 4 min, add the garlic and ginger for 1 min, then return the chicken with the sauce and toss until glossy. Serve with rice."],
+["pollo-teriyaki", "Teriyaki chicken", "Pollo teriyaki", "🍗", "Dinner", 4, 30, "chicken, kids", "700 g chicken thighs | 5 tbsp soy sauce | 2 tbsp honey | 1 tbsp white wine vinegar | 2 cloves garlic, grated | 10 g ginger, grated | 1 tsp cornflour | 1 tbsp sunflower oil | 300 g long grain rice | 1 broccoli | 2 spring onions, sliced", "Mix the soy sauce, honey, vinegar, garlic and ginger with 50 ml water. Cook the chicken in the oil, smooth side down, for 8 min, then turn and cook 5 min more. Pour in the sauce and simmer 3–4 min, stirring in the cornflour mixed with a little water, until sticky. Serve over rice with steamed broccoli and spring onion."],
+["ensalada-cesar", "Chicken Caesar salad", "Ensalada César", "🥗", "Lunch", 4, 25, "chicken, salad", "400 g chicken breast | 3 little gem lettuces | 100 g baguette | 40 g parmesan, grated | 4 tbsp mayonnaise | 1 clove garlic | 1 lemon | 1 tsp mustard | 3 tbsp olive oil | 0.5 tsp salt", "Season the chicken and pan-fry it in 1 tbsp of the oil for 5–6 min a side; rest and slice. Cube the bread, toss with the rest of the oil and toast in the pan until crisp. Whisk the mayonnaise with the grated garlic, lemon juice, mustard, half the parmesan and a splash of water. Toss the lettuce with the dressing and top with the chicken, croutons and the rest of the parmesan."],
+["pollo-champinones", "Chicken with mushrooms and cream", "Pollo con champiñones y nata", "🍄", "Dinner", 4, 30, "chicken", "600 g chicken breast, in pieces | 300 g mushrooms, sliced | 1 onion, chopped | 1 clove garlic, chopped | 100 ml white wine | 200 ml cooking cream | 1 tsp mustard | 2 tbsp olive oil | 0.5 tsp salt | 0.25 tsp black pepper | 300 g long grain rice", "Brown the seasoned chicken in the oil and set it aside. Fry the onion for 5 min and the mushrooms for 5 min more, then add the garlic. Pour in the wine and reduce, then stir in the cream and mustard. Return the chicken and simmer 8 min until cooked. Serve with rice or pasta."],
+["bowl-shawarma", "Chicken shawarma bowl", "Bowl de pollo shawarma", "🥙", "Dinner", 4, 35, "chicken", "600 g chicken thighs | 1 tsp cumin | 1 tsp smoked paprika | 0.5 tsp turmeric | 0.5 tsp cinnamon | 1 lemon | 2 cloves garlic | 3 tbsp olive oil | 250 g couscous | 1 cucumber | 200 g cherry tomatoes | 1 red onion | 200 g greek yogurt | 0.5 tsp salt", "Marinate the chicken with the spices, lemon juice, one crushed garlic clove, the oil and salt for at least 15 min. Roast at 220 °C for 20–25 min (or pan-fry), then slice. Make the couscous with 250 ml boiling salted water. Mix the yogurt with the other garlic clove, grated, and a squeeze of lemon. Build bowls with couscous, chopped cucumber, tomatoes and onion, the chicken and the garlic yogurt."],
+["pollo-miel-mostaza", "Honey mustard chicken", "Pollo a la miel y mostaza", "🍯", "Dinner", 4, 35, "chicken, oven, kids", "1 kg chicken thighs | 3 tbsp honey | 3 tbsp mustard | 2 cloves garlic, crushed | 1 tbsp olive oil | 0.5 tsp salt | 1 broccoli", "Heat the oven to 200 °C. Whisk the honey, mustard, garlic, oil and salt. Toss the chicken in it and lay it in a roasting dish. Roast 30–35 min, basting halfway, until sticky and cooked through. Steam the broccoli and serve alongside with the pan juices."],
+["ternera-guisada", "Beef and potato stew", "Ternera guisada con patatas", "🥩", "Lunch", 6, 120, "spanish, meat, batch", "800 g beef stew meat | 2 onions, chopped | 2 carrots, sliced | 1 green pepper, chopped | 2 cloves garlic, chopped | 1 tomato, grated | 200 ml red wine | 600 g potatoes | 150 g frozen peas | 1 bay leaf | 1 tbsp plain flour | 4 tbsp olive oil | 1 tsp salt", "Season the beef, dust it with flour and brown it in the oil in batches; set aside. Fry the onion, carrot, pepper and garlic for 10 min, then the tomato for 3 min. Return the beef, pour in the wine and let it bubble 2 min, then add water to cover and the bay leaf. Simmer, covered, for 1¼ hours. Add the potatoes in chunks and the salt and cook 25 min more, adding the peas for the last 5."],
+["chili-carne", "Chili con carne", "Chili con carne", "🌶️", "Dinner", 6, 60, "meat, spicy, batch", "500 g beef mince | 1 onion, chopped | 1 red pepper, chopped | 3 cloves garlic, chopped | 2 tsp cumin | 2 tsp smoked paprika | 1 tsp chilli flakes | 1 tsp dried oregano | 800 g crushed tomato | 800 g cooked kidney beans | 3 tbsp olive oil | 1 tsp salt | 400 g long grain rice", "Fry the onion and pepper in the oil for 8 min. Add the garlic and mince and brown for 8 min. Stir in the spices and oregano for 1 min, then the tomato, drained beans and salt. Simmer 30 min, stirring now and then. Serve with rice, and yogurt or cheese if you like."],
+["hamburguesas", "Homemade beef burgers", "Hamburguesas caseras", "🍔", "Dinner", 4, 25, "meat, kids", "600 g beef mince | 0.5 onion, grated | 4 burger buns | 4 slices cheese | 1 tomato, sliced | 1 lettuce | 1 tsp salt | 0.5 tsp black pepper | 1 tbsp sunflower oil", "Mix the mince with the onion, salt and pepper without overworking it, and shape four patties slightly wider than the buns. Cook in a hot oiled pan for 3–4 min a side, adding the cheese for the last minute. Toast the buns and fill with lettuce, sliced tomato and the burgers."],
+["tacos-carne", "Beef tacos", "Tacos de carne picada", "🌮", "Dinner", 4, 25, "meat, kids, spicy", "500 g beef mince | 1 onion, chopped | 2 cloves garlic, chopped | 1 tsp cumin | 1 tsp smoked paprika | 0.5 tsp chilli flakes | 200 g tomato sauce | 8 tortilla wraps | 2 little gem lettuces | 2 tomatoes | 100 g shredded cheese | 1 lime | 0.5 tsp salt | 1 tbsp sunflower oil", "Fry the onion in the oil for 6 min, then add the garlic and mince and brown for 8 min. Stir in the spices for 1 min, then the tomato sauce and salt and simmer 5 min. Warm the tortillas and fill with the beef, shredded lettuce, diced tomato and cheese, with lime to squeeze over."],
+["costillas-miel", "Honey-glazed oven ribs", "Costillas al horno con miel", "🍖", "Dinner", 4, 100, "meat, oven, kids", "1.2 kg pork ribs | 3 tbsp honey | 3 tbsp soy sauce | 1 tbsp smoked paprika | 3 cloves garlic, crushed | 1 lemon | 1 tsp salt | 800 g potatoes | 2 tbsp olive oil", "Heat the oven to 160 °C. Rub the ribs with the salt and half the paprika, wrap tightly in foil and bake 1¼ hours. Mix the honey, soy sauce, garlic, the rest of the paprika and the lemon juice. Unwrap the ribs, brush them with the glaze, turn the oven up to 220 °C and roast 15–20 min, brushing again, until sticky. Roast the potatoes, cut into wedges and tossed in the oil, alongside for the last 40 min."],
+["pastel-carne", "Cottage pie", "Pastel de carne y puré", "🥧", "Dinner", 6, 75, "meat, oven, batch, kids", "600 g beef mince | 1 onion, chopped | 2 carrots, diced | 1 stick celery, diced | 2 cloves garlic, chopped | 2 tbsp tomato paste | 300 ml chicken stock | 150 g frozen peas | 1 kg potatoes | 50 g butter | 100 ml milk | 60 g shredded cheese | 2 tbsp olive oil | 1 tsp salt", "Fry the onion, carrot and celery in the oil for 10 min, then brown the mince with the garlic. Stir in the tomato paste, add the stock and half the salt and simmer 20 min; add the peas. Meanwhile boil the potatoes and mash them with the butter, milk and the rest of the salt. Spread the meat in a dish, top with the mash and cheese, and bake at 200 °C for 25 min until golden."],
+["salchichas-alubias", "Sausage and bean casserole", "Salchichas con alubias", "🌭", "Dinner", 4, 40, "meat, budget, kids", "500 g pork sausages | 1 onion, chopped | 1 red pepper, chopped | 2 cloves garlic, chopped | 1 tsp smoked paprika | 400 g crushed tomato | 800 g cooked white beans | 1 tsp dried thyme | 2 tbsp olive oil | 0.5 tsp salt", "Brown the sausages in the oil for 8 min and set them aside. Fry the onion and pepper for 8 min, add the garlic and paprika, then the tomato, drained beans, thyme and a splash of water. Return the sausages and simmer 20 min until thick."],
+["chuletas-manzana", "Pork chops with apples", "Chuletas de cerdo con manzana", "🍎", "Dinner", 4, 30, "meat", "800 g pork chops | 2 apples, in wedges | 1 onion, sliced | 100 ml white wine | 1 tsp dried thyme | 1 tbsp butter | 2 tbsp olive oil | 0.5 tsp salt | 0.25 tsp black pepper", "Season the chops and sear them in the oil for 3–4 min a side; set aside. Add the butter, onion and apples and cook 6 min until golden. Pour in the wine with the thyme and let it bubble 2 min. Return the chops and cook 3 min more, until just cooked through."],
+["cerdo-agridulce", "Sweet and sour pork", "Cerdo agridulce", "🍍", "Dinner", 4, 30, "meat, kids", "500 g pork loin, in cubes | 1 red pepper, in chunks | 1 green pepper, in chunks | 1 onion, in chunks | 230 g pineapple in juice | 3 tbsp soy sauce | 3 tbsp ketchup | 2 tbsp white wine vinegar | 1 tbsp sugar | 1 tbsp cornflour | 3 tbsp sunflower oil | 300 g long grain rice", "Toss the pork with half the cornflour and fry it in the oil until golden, about 6 min; set aside. Stir-fry the peppers and onion for 4 min. Mix the soy sauce, ketchup, vinegar, sugar, pineapple juice and the rest of the cornflour, pour it into the pan with the pineapple pieces and the pork, and toss until glossy. Serve with rice."],
+["pollo-asado", "Roast chicken with vegetables", "Pollo asado con verduras", "🍗", "Dinner", 4, 90, "chicken, oven", "1 whole chicken | 4 carrots | 2 onions | 600 g potatoes | 8 cloves garlic | 1 lemon | 1 tsp dried thyme | 3 tbsp olive oil | 1 tsp salt | 0.5 tsp black pepper | 100 ml white wine", "Heat the oven to 200 °C. Cut the vegetables into chunks and spread them in a roasting tin with the garlic. Rub the chicken with the oil, salt, pepper and thyme, put the halved lemon inside, and sit it on the vegetables. Pour the wine into the tin and roast about 1 hour 15 min, until the juices run clear. Rest 10 min before carving."],
+["salmon-horno", "Baked salmon with vegetables", "Salmón al horno con verduras", "🐟", "Dinner", 4, 40, "fish, oven", "4 salmon fillets | 600 g potatoes, thinly sliced | 1 courgette, in chunks | 1 red pepper, in chunks | 1 red onion, in wedges | 1 lemon | 1 tsp dried thyme | 4 tbsp olive oil | 1 tsp salt", "Heat the oven to 200 °C. Toss the potatoes with half the oil and salt and roast 15 min. Add the courgette, pepper and onion with the rest of the oil and roast 10 min. Lay the salmon on top, season, add lemon slices and the thyme, and roast 12–15 min until the fish just flakes."],
+["bowl-salmon", "Salmon rice bowl", "Bowl de salmón y arroz", "🍣", "Dinner", 2, 25, "fish", "2 salmon fillets | 150 g long grain rice | 1 avocado | 0.5 cucumber | 1 carrot | 3 tbsp soy sauce | 1 tsp honey | 1 spring onion, sliced | 1 lime", "Cook the rice. Brush the salmon with 1 tbsp of the soy sauce mixed with the honey and roast at 200 °C for 12 min (or pan-fry), then flake it. Slice the avocado, cucumber and carrot. Build bowls with rice, salmon and vegetables, and drizzle with the rest of the soy sauce, the lime juice and spring onion."],
+["salmon-esparragos", "Seared salmon with asparagus", "Salmón a la plancha con espárragos", "🐟", "Dinner", 2, 20, "fish", "2 salmon fillets | 250 g green asparagus | 1 lemon | 1 clove garlic, sliced | 2 tbsp olive oil | 0.5 tsp salt", "Season the salmon. Cook it skin side down in 1 tbsp of the oil over medium-high heat for 4–5 min until crisp, then flip for 2 min. In another pan fry the asparagus in the rest of the oil with the garlic for 5–6 min. Serve with lemon wedges."],
+["tacos-pescado", "Fish tacos", "Tacos de pescado", "🌮", "Dinner", 4, 25, "fish", "4 hake fillets | 1 tsp smoked paprika | 1 tsp cumin | 2 limes | 8 tortilla wraps | 2 little gem lettuces | 1 avocado | 150 g greek yogurt | 2 tbsp sunflower oil | 0.5 tsp salt | 1 bunch coriander", "Rub the fish with the spices, salt and a little oil and pan-fry 3 min a side; break it into chunks. Mix the yogurt with the juice of one lime and a pinch of salt. Fill warm tortillas with shredded lettuce, the fish, avocado, coriander and the lime yogurt, with the other lime in wedges."],
+["espaguetis-gambas", "Prawn and garlic spaghetti", "Espaguetis con gambas al ajillo", "🦐", "Dinner", 4, 20, "pasta, fish", "400 g spaghetti | 400 g peeled prawns | 5 cloves garlic, sliced | 0.5 tsp chilli flakes | 100 ml white wine | 2 tbsp parsley, chopped | 1 lemon | 5 tbsp olive oil | 0.5 tsp salt", "Cook the spaghetti. Warm the oil with the garlic and chilli until fragrant, add the prawns and salt and cook 2 min. Pour in the wine and simmer 1 min. Toss with the drained pasta, lemon zest and juice, parsley and a splash of pasta water."],
+["curry-pescado", "Coconut fish curry", "Curry de pescado con coco", "🍛", "Dinner", 4, 30, "fish, spicy", "4 hake fillets | 200 g peeled prawns | 1 onion, chopped | 3 cloves garlic, chopped | 20 g ginger, grated | 2 tbsp curry powder | 400 g crushed tomato | 400 ml coconut milk | 200 g spinach | 2 tbsp sunflower oil | 1 lime | 1 tsp salt | 300 g long grain rice", "Fry the onion in the oil for 8 min, then add the garlic, ginger and curry powder for 1 min. Add the tomato and coconut milk and simmer 10 min. Add the fish in chunks and the prawns and cook 5 min, then stir in the spinach until wilted. Season with lime and salt and serve with rice."],
+["noodles-gambas", "Prawn noodle stir-fry", "Noodles salteados con gambas", "🍜", "Dinner", 4, 20, "fish", "250 g egg noodles | 300 g peeled prawns | 1 red pepper, sliced | 300 g frozen stir-fry vegetables | 3 cloves garlic, chopped | 20 g ginger, grated | 4 tbsp soy sauce | 1 tbsp honey | 2 tbsp sunflower oil | 2 spring onions, sliced", "Cook the noodles as the packet says and drain. Stir-fry the prawns in half the oil for 2 min and set aside. Stir-fry the pepper and frozen vegetables in the rest of the oil for 5 min, then add the garlic and ginger for 1 min. Add the noodles, prawns, soy sauce and honey and toss over high heat for 2 min. Top with spring onion."],
+["ensalada-alubias-atun", "Tuna and white bean salad", "Ensalada de alubias con atún", "🥗", "Lunch", 4, 10, "salad, fish, legumes", "800 g cooked white beans | 240 g tuna in oil | 1 red onion, finely chopped | 1 red pepper, finely chopped | 200 g cherry tomatoes, halved | 2 tbsp parsley, chopped | 4 tbsp olive oil | 2 tbsp sherry vinegar | 0.5 tsp salt", "Rinse and drain the beans. Toss them with the drained tuna, onion, pepper, tomatoes and parsley. Dress with the oil, vinegar and salt and leave 10 min for the flavours to meet."],
+["tostada-salmon", "Smoked salmon and avocado toast", "Tostada de salmón ahumado y aguacate", "🥑", "Breakfast", 2, 10, "fish", "4 slices rustic bread | 1 avocado | 100 g smoked salmon | 50 g cream cheese | 1 lemon | 0.25 tsp black pepper", "Toast the bread. Spread with cream cheese, top with avocado mashed with a squeeze of lemon and a pinch of salt, and lay the smoked salmon over. Finish with black pepper."],
+["curry-garbanzos", "Chickpea and spinach curry", "Curry de garbanzos y espinacas", "🍛", "Dinner", 4, 30, "vegan, legumes, budget", "1 onion, chopped | 3 cloves garlic, chopped | 20 g ginger, grated | 2 tbsp curry powder | 800 g cooked chickpeas | 400 g crushed tomato | 400 ml coconut milk | 200 g spinach | 2 tbsp sunflower oil | 1 tsp salt | 1 lime | 300 g long grain rice", "Fry the onion in the oil for 8 min, then the garlic, ginger and curry powder for 1 min. Add the drained chickpeas, tomato and coconut milk and simmer 15 min. Stir in the spinach until it wilts, season with the salt and lime, and serve with rice."],
+["dal", "Red lentil dal", "Dal de lentejas rojas", "🍲", "Dinner", 4, 30, "vegan, legumes, budget, batch", "300 g red lentils | 1 onion, chopped | 3 cloves garlic, chopped | 20 g ginger, grated | 1 tsp turmeric | 2 tsp cumin | 1 tsp curry powder | 400 g crushed tomato | 400 ml coconut milk | 2 tbsp sunflower oil | 1 tsp salt | 1 lemon | 1 bunch coriander | 300 g long grain rice", "Rinse the lentils. Fry the onion in the oil for 8 min, then add the garlic, ginger and spices for 1 min. Add the lentils, tomato, coconut milk and 600 ml water and simmer 20 min, stirring often, until thick and creamy. Season with the salt and lemon juice and scatter with coriander. Serve with rice."],
+["lasana-verduras", "Vegetable lasagne", "Lasaña de verduras", "🍆", "Dinner", 6, 90, "vegetarian, oven, batch", "12 lasagne sheets | 1 aubergine, diced | 2 courgettes, diced | 1 red pepper, diced | 1 onion, chopped | 600 g crushed tomato | 50 g butter | 50 g plain flour | 750 ml milk | 0.25 tsp nutmeg | 150 g shredded cheese | 4 tbsp olive oil | 1 tsp salt", "Fry the vegetables in the oil in two batches, 10 min each, then add the tomato and half the salt and simmer 10 min. Make a béchamel: melt the butter, stir in the flour for 1 min, whisk in the milk and cook 8 min until thick, then season with the nutmeg and the rest of the salt. Heat the oven to 190 °C and layer vegetables, sheets and béchamel three times, finishing with béchamel and cheese. Bake 35–40 min and rest 10 min."],
+["stroganoff", "Mushroom stroganoff", "Stroganoff de champiñones", "🍄", "Dinner", 4, 25, "vegetarian", "600 g mushrooms, sliced | 1 onion, chopped | 2 cloves garlic, chopped | 2 tsp sweet paprika | 1 tsp mustard | 200 ml cooking cream | 150 ml vegetable stock | 2 tbsp olive oil | 2 tbsp parsley, chopped | 0.5 tsp salt | 300 g long grain rice", "Fry the onion in the oil for 6 min, then add the mushrooms and cook over high heat for 8 min. Stir in the garlic and paprika for 1 min, then the stock, cream and mustard. Simmer 5 min, season, and serve over rice with parsley."],
+["chili-vegetal", "Veggie chili", "Chili vegetal", "🌶️", "Dinner", 6, 45, "vegan, legumes, spicy, batch, budget", "1 onion, chopped | 2 red peppers, chopped | 2 carrots, diced | 3 cloves garlic, chopped | 2 tsp cumin | 2 tsp smoked paprika | 1 tsp chilli flakes | 800 g crushed tomato | 400 g cooked kidney beans | 400 g cooked black beans | 150 g sweetcorn | 3 tbsp olive oil | 1 tsp salt | 400 g long grain rice", "Fry the onion, peppers and carrots in the oil for 10 min. Add the garlic and spices for 1 min, then the tomato, drained beans and salt. Simmer 25 min, adding the sweetcorn for the last 5. Serve with rice, and avocado or yogurt if you like."],
+["salteado-tofu", "Tofu and vegetable stir-fry", "Salteado de tofu y verduras", "🥡", "Dinner", 4, 25, "vegan", "400 g tofu | 1 broccoli, in florets | 1 red pepper, sliced | 2 carrots, in batons | 3 cloves garlic, chopped | 20 g ginger, grated | 4 tbsp soy sauce | 1 tbsp sugar | 1 tbsp cornflour | 3 tbsp sunflower oil | 300 g long grain rice", "Press the tofu dry, cube it and toss it with the cornflour. Fry in 2 tbsp of the oil until golden on all sides and set aside. Stir-fry the vegetables in the rest of the oil for 5 min, add the garlic and ginger, then the tofu, soy sauce, sugar and 3 tbsp water, and toss until glossy. Serve with rice."],
+["quesadillas", "Black bean quesadillas", "Quesadillas de alubias", "🌮", "Dinner", 4, 20, "vegetarian, kids", "8 tortilla wraps | 400 g cooked black beans | 150 g sweetcorn | 1 red pepper, diced | 200 g shredded cheese | 1 tsp cumin | 1 avocado | 1 lime | 1 tbsp sunflower oil", "Mash the drained beans roughly with the cumin. Spread them on four tortillas, scatter with the sweetcorn, pepper and cheese, and top with the other tortillas. Cook in a lightly oiled pan for 2–3 min a side until crisp and melted. Cut into wedges and serve with the avocado mashed with lime."],
+["frittata", "Spinach and feta frittata", "Frittata de espinacas y feta", "🍳", "Dinner", 4, 25, "vegetarian", "8 eggs | 200 g spinach | 1 onion, chopped | 100 g feta | 2 tbsp olive oil | 0.5 tsp salt | 0.25 tsp black pepper", "Soften the onion in the oil in an ovenproof pan for 6 min, then add the spinach and let it wilt. Beat the eggs with the salt and pepper, pour them over and crumble in the feta. Cook over low heat for 8 min until the edges set, then finish under a hot grill for 3–4 min."],
+["tortitas-calabacin", "Courgette fritters", "Tortitas de calabacín", "🥒", "Dinner", 4, 30, "vegetarian, kids", "3 courgettes, grated | 2 eggs | 80 g plain flour | 50 g parmesan, grated | 1 clove garlic, grated | 150 g greek yogurt | 1 lemon | 4 tbsp sunflower oil | 0.5 tsp salt", "Salt the grated courgette, leave it 10 min, then squeeze out as much water as you can. Mix with the eggs, flour, parmesan and garlic. Fry spoonfuls in hot oil for 3 min a side until golden. Serve with the yogurt mixed with lemon juice."],
+["patatas-rellenas", "Loaded jacket potatoes", "Patatas asadas rellenas", "🥔", "Dinner", 4, 75, "vegetarian, oven, budget, kids", "4 potatoes | 400 g cooked kidney beans | 200 g tomato sauce | 100 g shredded cheese | 150 g greek yogurt | 2 spring onions, sliced | 1 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 200 °C. Prick the potatoes, rub them with the oil and salt and bake 60–70 min until soft inside (or microwave them for 10 min, then bake 20). Warm the beans in the tomato sauce. Split the potatoes, fluff up the insides and fill with the beans, cheese, a spoonful of yogurt and the spring onion."],
+["minestrone", "Minestrone soup", "Sopa minestrone", "🍲", "Dinner", 6, 45, "vegan, soup, batch, budget", "1 onion, chopped | 2 carrots, diced | 1 stick celery, diced | 1 courgette, diced | 100 g green beans, in short pieces | 2 cloves garlic, chopped | 400 g crushed tomato | 1.5 l vegetable stock | 400 g cooked white beans | 100 g macaroni | 2 tbsp olive oil | 1 tsp salt", "Fry the onion, carrot and celery in the oil for 10 min. Add the courgette, green beans and garlic for 3 min, then the tomato and stock. Simmer 15 min, add the pasta and drained beans and cook 10 min more. Season and serve with a drizzle of oil (and parmesan if you're not keeping it vegan)."],
+["crema-calabaza", "Pumpkin soup", "Crema de calabaza", "🎃", "Dinner", 4, 40, "vegan, soup, budget", "1 kg pumpkin, peeled and diced | 1 onion, chopped | 2 carrots, sliced | 1 potato, diced | 1 l vegetable stock | 0.25 tsp nutmeg | 3 tbsp olive oil | 0.5 tsp salt", "Soften the onion in the oil for 8 min. Add the pumpkin, carrots and potato, stir for 3 min, then add the stock and nutmeg. Simmer 20–25 min until soft. Blend until smooth and season. A swirl of yogurt on top is nice if you're not keeping it vegan."],
+["sopa-tomate", "Roasted tomato soup", "Sopa de tomate asado", "🍅", "Dinner", 4, 50, "vegan, soup, oven", "1.2 kg tomatoes | 1 red pepper | 1 onion | 4 cloves garlic | 500 ml vegetable stock | 1 tsp sugar | 1 bunch basil | 4 tbsp olive oil | 1 tsp salt", "Heat the oven to 200 °C. Halve the tomatoes and quarter the pepper and onion, then spread them on a tray with the garlic, oil and salt and roast 35 min. Blend with the stock, sugar and basil until smooth, then warm through. Good with cheese toasties."],
+["cuscus-verduras", "Vegetable couscous", "Cuscús de verduras", "🥕", "Dinner", 4, 40, "vegan, legumes", "250 g couscous | 1 onion, chopped | 2 carrots, sliced | 2 courgettes, in chunks | 1 red pepper, in chunks | 400 g cooked chickpeas | 2 cloves garlic, chopped | 1 tsp cumin | 1 tsp cinnamon | 1 tsp turmeric | 400 g crushed tomato | 500 ml vegetable stock | 3 tbsp olive oil | 1 tsp salt | 1 bunch coriander", "Fry the onion and carrots in the oil for 8 min, then add the garlic and spices for 1 min. Add the courgettes, pepper, tomato, drained chickpeas, salt and 250 ml of the stock, and simmer 20 min. Bring the rest of the stock to the boil, pour it over the couscous, cover for 5 min and fluff. Serve the vegetables over the couscous with coriander."],
+["coliflor-gratinada", "Cauliflower cheese", "Coliflor gratinada", "🧀", "Dinner", 4, 45, "vegetarian, oven", "1 cauliflower | 50 g butter | 50 g plain flour | 600 ml milk | 150 g shredded cheese | 1 tsp mustard | 0.25 tsp nutmeg | 0.5 tsp salt", "Cut the cauliflower into florets and boil 6 min; drain well. For the sauce, melt the butter, stir in the flour for 1 min, whisk in the milk and cook 6 min until thick, then add the mustard, nutmeg, salt and two-thirds of the cheese. Put the cauliflower in a dish, pour over the sauce, top with the rest of the cheese and bake at 200 °C for 20 min."],
+["bowl-garbanzos", "Roasted chickpea Buddha bowl", "Bowl de garbanzos asados", "🥙", "Lunch", 4, 40, "vegan, legumes", "800 g cooked chickpeas | 1 sweet potato, in cubes | 1 tsp smoked paprika | 1 tsp cumin | 200 g quinoa | 1 avocado | 100 g spinach | 1 carrot, grated | 200 g hummus | 1 lemon | 3 tbsp olive oil | 0.5 tsp salt", "Heat the oven to 210 °C. Toss the drained chickpeas and sweet potato with the oil, spices and salt and roast 25–30 min. Cook the quinoa. Build bowls with quinoa, spinach, carrot, sliced avocado, the roasted chickpeas and sweet potato, and a spoonful of hummus loosened with lemon juice."],
+["burrito-bowl", "Black bean burrito bowl", "Burrito bowl de alubias", "🌯", "Dinner", 4, 30, "vegetarian, legumes", "300 g long grain rice | 800 g cooked black beans | 150 g sweetcorn | 1 red pepper, in strips | 1 avocado | 2 tomatoes | 1 red onion | 1 lime | 1 bunch coriander | 100 g shredded cheese | 1 tsp cumin | 1 tsp smoked paprika | 2 tbsp olive oil | 0.5 tsp salt", "Cook the rice and stir in the lime juice and chopped coriander. Warm the beans with the cumin, paprika, salt and a splash of water. Char the pepper and sweetcorn in a hot pan with the oil. Make a quick salsa with diced tomato and onion. Build bowls with the rice, beans, vegetables, salsa, avocado and cheese."],
+["huevos-rancheros", "Huevos rancheros", "Huevos rancheros", "🍳", "Breakfast", 2, 25, "vegetarian, spicy", "4 eggs | 4 tortilla wraps | 200 g crushed tomato | 0.5 onion, chopped | 1 clove garlic, chopped | 0.5 tsp chilli flakes | 0.5 tsp cumin | 200 g cooked black beans | 1 avocado | 2 tbsp olive oil | 0.5 tsp salt", "Fry the onion and garlic in 1 tbsp of the oil for 5 min, add the spices, tomato and salt and simmer 8 min. Warm the beans. Toast the tortillas in a dry pan. Fry the eggs in the rest of the oil. Top each tortilla with beans, salsa, an egg and avocado."],
+["quiche", "Quiche Lorraine", "Quiche lorraine", "🥧", "Dinner", 6, 60, "oven, batch", "1 shortcrust pastry | 150 g bacon, diced | 1 onion, chopped | 4 eggs | 200 ml cooking cream | 200 ml milk | 100 g shredded cheese | 0.25 tsp nutmeg | 0.5 tsp salt", "Heat the oven to 190 °C. Line a 24 cm tin with the pastry, prick it and bake 10 min. Fry the bacon and onion for 8 min and spread over the base. Whisk the eggs, cream, milk, cheese, nutmeg and salt and pour it in. Bake 30–35 min until just set and golden."],
+["wraps-hummus", "Hummus and vegetable wraps", "Wraps de hummus y verduras", "🌯", "Lunch", 2, 10, "vegan", "4 tortilla wraps | 200 g hummus | 1 carrot, grated | 0.5 cucumber, sliced | 1 red pepper, sliced | 100 g spinach | 0.5 tsp smoked paprika", "Spread each wrap with hummus and sprinkle with paprika. Add the carrot, cucumber, pepper and a handful of spinach. Roll up tightly and cut in half."],
+["ensalada-lentejas", "Lentil salad", "Ensalada de lentejas", "🥗", "Lunch", 4, 15, "vegan, legumes, salad", "800 g cooked lentils | 1 red pepper, diced | 2 spring onions, sliced | 200 g cherry tomatoes, halved | 150 g sweetcorn | 4 tbsp olive oil | 2 tbsp white wine vinegar | 1 tsp mustard | 0.5 tsp salt", "Rinse the lentils and drain them well. Mix with the pepper, spring onions, tomatoes and sweetcorn. Whisk the oil, vinegar, mustard and salt and toss everything together."],
+["hamburguesa-garbanzos", "Chickpea burgers", "Hamburguesas de garbanzos", "🍔", "Dinner", 4, 30, "vegetarian, legumes, kids", "800 g cooked chickpeas | 1 onion, finely chopped | 2 cloves garlic, chopped | 1 carrot, grated | 1 tsp cumin | 1 tsp smoked paprika | 2 tbsp parsley, chopped | 60 g breadcrumbs | 3 tbsp sunflower oil | 0.5 tsp salt | 4 burger buns | 1 tomato, sliced | 2 little gem lettuces", "Fry the onion and garlic in 1 tbsp of the oil for 6 min. Roughly mash the drained chickpeas with the onion, carrot, spices, parsley, salt and breadcrumbs until it holds together. Shape four patties and chill 10 min. Fry in the rest of the oil for 4 min a side until crisp. Serve in buns with tomato and lettuce."],
+["copos-avena-noche", "Overnight oats", "Avena remojada (overnight oats)", "🥣", "Breakfast", 2, 5, "vegetarian", "100 g oats | 250 ml milk | 125 g plain yogurt | 1 tbsp honey | 1 banana | 100 g frozen berries", "Mix the oats, milk, yogurt and honey in a jar or bowl. Cover and leave in the fridge overnight, with the berries thawing in a little bowl alongside. In the morning, stir and top with sliced banana and the berries."],
+["gachas", "Banana and cinnamon porridge", "Gachas de avena con plátano", "🥣", "Breakfast", 2, 10, "vegetarian, budget", "80 g oats | 400 ml milk | 1 banana | 0.5 tsp cinnamon | 1 tbsp honey | 20 g walnuts", "Simmer the oats and milk for 5 min, stirring, until creamy. Mash in half the banana with the cinnamon. Top with the rest of the banana, sliced, a drizzle of honey and the chopped walnuts."],
+["tortitas", "Fluffy pancakes", "Tortitas americanas", "🥞", "Breakfast", 4, 25, "vegetarian, kids, sweet", "200 g plain flour | 10 g baking powder | 1 tbsp sugar | 0.25 tsp salt | 2 eggs | 300 ml milk | 30 g butter, melted | 150 g strawberries | 3 tbsp honey", "Whisk the flour, baking powder, sugar and salt. Beat in the eggs, milk and melted butter to make a thick batter. Cook ladlefuls in a lightly buttered non-stick pan over medium heat until bubbles appear, then flip and cook 1 min more. Serve with sliced strawberries and honey."],
+["huevos-revueltos", "Scrambled eggs on toast", "Huevos revueltos con tostada", "🍳", "Breakfast", 2, 10, "vegetarian", "4 eggs | 2 tbsp milk | 15 g butter | 4 slices rustic bread | 0.25 tsp salt | 0.25 tsp black pepper", "Beat the eggs with the milk and salt. Melt the butter in a non-stick pan over low heat, add the eggs and stir slowly with a spatula until softly set, 3–4 min. Serve at once on hot toast with black pepper."],
+["tostada-aguacate", "Avocado toast with egg", "Tostada de aguacate y huevo", "🥑", "Breakfast", 2, 10, "vegetarian", "4 slices rustic bread | 1 avocado | 2 eggs | 1 lemon | 0.25 tsp chilli flakes | 1 tbsp olive oil | 0.25 tsp salt", "Toast the bread. Mash the avocado with a squeeze of lemon and the salt and spread it on. Fry or poach the eggs and lay them on top. Finish with chilli flakes and a drizzle of oil."],
+["yogur-granola", "Yogurt bowl with granola and fruit", "Yogur con granola y fruta", "🍓", "Breakfast", 2, 5, "vegetarian", "250 g greek yogurt | 80 g granola | 150 g strawberries | 1 banana | 1 tbsp honey", "Spoon the yogurt into bowls. Top with sliced strawberries and banana, scatter with granola and drizzle with honey."],
+["batido", "Banana and berry smoothie", "Batido de plátano y frutos rojos", "🥤", "Breakfast", 2, 5, "vegetarian", "2 bananas | 150 g frozen berries | 250 ml milk | 125 g plain yogurt | 1 tbsp honey | 30 g oats", "Blend everything until smooth. Add a splash more milk if it's too thick."],
+["tortitas-platano", "Banana oat pancakes", "Tortitas de plátano y avena", "🍌", "Breakfast", 2, 15, "vegetarian, kids", "2 bananas | 2 eggs | 60 g oats | 0.5 tsp cinnamon | 1 tsp sunflower oil", "Blend or mash the bananas with the eggs, oats and cinnamon. Cook small spoonfuls in a lightly oiled non-stick pan over medium-low heat for 2 min a side. Serve with yogurt or fruit."],
+["burrito-desayuno", "Breakfast burrito with chorizo", "Burrito de desayuno", "🌯", "Breakfast", 2, 15, "", "2 tortilla wraps | 4 eggs | 60 g chorizo, diced | 50 g shredded cheese | 1 tomato, diced | 1 avocado | 0.25 tsp salt | 1 tsp olive oil", "Fry the chorizo in the oil for 2 min, then add the beaten eggs and salt and scramble softly. Warm the tortillas, fill with the eggs, cheese, tomato and sliced avocado, and roll up."],
+["bizcocho-platano", "Banana bread", "Bizcocho de plátano", "🍌", "Baking", 8, 70, "vegetarian, sweet", "3 bananas, very ripe | 2 eggs | 100 g butter, melted | 150 g brown sugar | 220 g plain flour | 10 g baking powder | 1 tsp cinnamon | 50 g walnuts | 0.25 tsp salt", "Heat the oven to 175 °C and line a loaf tin. Mash the bananas and whisk in the eggs, melted butter and sugar. Fold in the flour, baking powder, cinnamon and salt, then the chopped walnuts. Bake 55–60 min, until a skewer comes out clean. Cool in the tin for 10 min."],
+["mousse-chocolate", "Chocolate mousse", "Mousse de chocolate", "🍫", "Dessert", 6, 20, "vegetarian, sweet", "200 g dark chocolate | 400 ml whipping cream | 30 g sugar", "Melt the chocolate with 100 ml of the cream over low heat and let it cool to room temperature. Whip the rest of the cream with the sugar to soft peaks. Fold a third of it into the chocolate to loosen it, then gently fold in the rest. Spoon into glasses and chill at least 2 hours."],
+["crumble", "Apple crumble", "Crumble de manzana", "🍎", "Dessert", 6, 50, "vegetarian, sweet, oven", "6 apples | 130 g sugar | 1 tsp cinnamon | 1 lemon | 150 g plain flour | 100 g butter | 50 g oats", "Heat the oven to 190 °C. Peel, core and slice the apples, toss them with the lemon juice, 2 tbsp of the sugar and the cinnamon, and spread in a dish. Rub the cold butter into the flour until crumbly, then stir in the oats and the rest of the sugar. Scatter over the fruit and bake 35 min until golden and bubbling."],
+["brownies", "Chocolate brownies", "Brownies de chocolate", "🍫", "Baking", 12, 45, "vegetarian, sweet, kids", "200 g dark chocolate | 150 g butter | 200 g sugar | 3 eggs | 100 g plain flour | 25 g cocoa powder | 80 g walnuts | 0.25 tsp salt", "Heat the oven to 180 °C and line a 20 cm square tin. Melt the chocolate and butter together, then whisk in the sugar and eggs. Fold in the flour, cocoa, salt and chopped walnuts. Bake 22–25 min — the middle should still be fudgy. Cool completely before cutting."],
+["macedonia", "Fruit salad", "Macedonia de frutas", "🍓", "Dessert", 4, 15, "vegan, sweet", "3 oranges | 2 apples | 2 bananas | 250 g strawberries | 1 tbsp sugar | 1 bunch mint", "Squeeze one orange. Peel and segment the others, and dice the apples, bananas and strawberries. Toss with the orange juice and sugar and chill 20 min. Scatter with mint leaves."]
+];
+
+/* ============================================================
+   INGREDIENT DICTIONARY
+   key (the English name as the app normalises it):
+     [ Spanish name, aisle, Mercadona search, words that rule a product out,
+       grams per piece (or {unit: grams}), density g/ml, Mercadona category hint ]
+   aisle: P produce · M meat & fish · D dairy & eggs · B bakery · F frozen
+          A pantry · S spices · K drinks
+   search: alternatives separated by |, tried in order. Every word of an
+           alternative must appear in the product name (plurals allowed).
+   ============================================================ */
+var INGR = {
+  /* ---- produce ---- */
+  "onion": ["cebolla", "P", "cebolla", "frita crujiente tierna morada roja polvo deshidratada caramelizada pochada cebolleta", 150, 0, "verdura"],
+  "red onion": ["cebolla morada", "P", "cebolla morada|cebolla roja", "", 150, 0, "verdura"],
+  "spring onion": ["cebolleta", "P", "cebolleta|cebolla tierna", "frita", 40, 0, "verdura"],
+  "garlic": ["ajo", "P", "ajo morado|ajo seco|ajo", "negro polvo granulado picado triturado frito aceite salsa sopa allioli alioli mayonesa tierno ajete ajetes perejil gambas pan queso guindilla pelado", { clove: 5, head: 50, "": 50 }, 0, "verdura"],
+  "potato": ["patata", "P", "patata", "frita fritas chips paja gajo gajos congelada tortilla pure prefrita deshidratada asada cocida bravas lisas onduladas campesina horno sabor snack aperitivo", 200, 0, "verdura"],
+  "sweet potato": ["boniato", "P", "boniato|batata", "frito chips", 300, 0, "verdura"],
+  "tomato": ["tomate", "P", "tomate pera|tomate rama|tomate ensalada|tomate", "frito triturado tamizado concentrado cherry seco secos natural salsa zumo gazpacho ketchup rallado pelado conserva lata brick entero mermelada pure kumato", 150, 0, "verdura"],
+  "cherry tomato": ["tomate cherry", "P", "tomate cherry", "seco secos conserva", 15, 0, "verdura"],
+  "red pepper": ["pimiento rojo", "P", "pimiento rojo", "asado asados piquillo tira tiras conserva lata relleno rellenos", 200, 0, "verdura"],
+  "green pepper": ["pimiento verde", "P", "pimiento verde|pimiento italiano", "asado conserva padron relleno rellenos", 120, 0, "verdura"],
+  "padron pepper": ["pimientos de Padrón", "P", "padron", "", 0, 0, "verdura"],
+  "courgette": ["calabacín", "P", "calabacin", "crema rallado congelado espiral espirales tortilla pure", 250, 0, "verdura"],
+  "aubergine": ["berenjena", "P", "berenjena", "crema rebozada", 300, 0, "verdura"],
+  "cucumber": ["pepino", "P", "pepino", "pepinillo pepinillos encurtido gazpacho", 300, 0, "verdura"],
+  "carrot": ["zanahoria", "P", "zanahoria", "rallada zumo crema tarta pure", 80, 0, "verdura"],
+  "leek": ["puerro", "P", "puerro", "crema", 200, 0, "verdura"],
+  "celery": ["apio", "P", "apio", "sal", { stick: 40, "": 400 }, 0, "verdura"],
+  "lettuce": ["lechuga", "P", "lechuga romana|lechuga iceberg|lechuga", "mezcla brotes", 400, 0, "verdura"],
+  "little gem lettuce": ["cogollos", "P", "cogollo", "", 100, 0, "verdura"],
+  "spinach": ["espinacas frescas", "P", "espinaca", "congelada congeladas crema tortilla pizza garbanzos", 0, 0, "verdura"],
+  "broccoli": ["brócoli", "P", "brocoli|brecol", "congelado crema", 400, 0, "verdura"],
+  "cauliflower": ["coliflor", "P", "coliflor", "congelada crema", 800, 0, "verdura"],
+  "green bean": ["judías verdes", "P", "judia verde|judias verdes", "congelada conserva lata", 0, 0, "verdura"],
+  "mushroom": ["champiñones", "P", "champinon", "crema conserva lata salteado congelado ajillo relleno rellenos", 0, 0, "verdura"],
+  "mixed mushroom": ["setas variadas", "P", "setas|seta|boletus|shiitake", "crema conserva lata congelada", 0, 0, "verdura"],
+  "pumpkin": ["calabaza", "P", "calabaza", "crema pipas pure", 1000, 0, "verdura"],
+  "avocado": ["aguacate", "P", "aguacate", "guacamole", 200, 0, "fruta"],
+  "lemon": ["limón", "P", "limon", "zumo exprimido tarta helado sabor yogur galleta refresco", 120, 0, "fruta"],
+  "lime": ["lima", "P", "lima", "zumo sabor refresco", 70, 0, "fruta"],
+  "orange": ["naranja", "P", "naranja", "zumo sabor refresco mermelada", 200, 0, "fruta"],
+  "apple": ["manzana", "P", "manzana", "zumo compota sidra sabor tarta pure vinagre", 180, 0, "fruta"],
+  "banana": ["plátano", "P", "platano|banana", "chips seco frito macho", 120, 0, "fruta"],
+  "strawberry": ["fresas", "P", "fresa|freson", "mermelada yogur sabor helado batido congelada", 0, 0, "fruta"],
+  "parsley": ["perejil", "P", "perejil", "seco deshidratado molido", { bunch: 40, "": 40 }, 0.25, "verdura"],
+  "coriander": ["cilantro", "P", "cilantro", "molido seco semilla", { bunch: 30, "": 30 }, 0.25, "verdura"],
+  "basil": ["albahaca", "P", "albahaca", "seca deshidratada pesto", { bunch: 30, "": 30 }, 0.25, "verdura"],
+  "mint": ["hierbabuena", "P", "hierbabuena|menta", "chicle caramelo infusion poleo", { bunch: 30, "": 30 }, 0.25, "verdura"],
+  "ginger": ["jengibre", "P", "jengibre", "molido polvo galleta infusion bebida shot", 40, 0, "verdura"],
+  "green asparagus": ["espárragos verdes", "P", "esparrago verde|esparragos verdes|esparrago triguero", "blanco blancos conserva lata crema", 0, 0, "verdura"],
+
+  /* ---- dairy & eggs ---- */
+  "egg": ["huevos", "D", "huevos frescos|huevos|huevo", "codorniz cocido cocidos liquido claras tortilla pasteurizado chocolate pasta", 60, 0, "huevo"],
+  "milk": ["leche", "D", "leche semidesnatada|leche entera|leche", "polvo condensada evaporada lactosa avena soja almendra coco arroz chocolate batido cacao fermentada cabra infantil crecimiento desnatada merengada", 0, 1.03, "leche"],
+  "butter": ["mantequilla", "D", "mantequilla", "galleta galletas cacahuete pastas croissant palmera ajo hierbas", 0, 0.95, "mantequilla"],
+  "cooking cream": ["nata para cocinar", "D", "nata cocinar|nata", "montar spray vegetal soja", 0, 1, "nata"],
+  "whipping cream": ["nata para montar", "D", "nata montar", "cocinar spray vegetal", 0, 1, "nata"],
+  "plain yogurt": ["yogur natural", "D", "yogur natural", "azucarado edulcorado griego sabor fresa limon coco bebible liquido cabra", 125, 1.05, "yogur"],
+  "greek yogurt": ["yogur griego", "D", "yogur griego|griego", "sabor fresa miel stracciatella coco limon", 125, 1.05, "yogur"],
+  "shredded cheese": ["queso rallado", "D", "queso rallado|rallado", "parmesano grana pan", 0, 0.4, "queso"],
+  "cheese": ["queso en lonchas", "D", "queso lonchas|queso loncha|lonchas", "jamon pavo pechuga", { slice: 20, "": 20 }, 0, "queso"],
+  "mozzarella": ["mozzarella fresca", "D", "mozzarella", "rallada rallado pizza palitos rebozada barra", 125, 0, "queso"],
+  "parmesan": ["parmesano", "D", "parmesano|grana padano", "salsa", 0, 0.4, "queso"],
+  "feta": ["queso feta", "D", "feta", "", 0, 0, "queso"],
+  "cream cheese": ["queso crema", "D", "queso crema|queso untar|crema queso", "", 0, 1, "queso"],
+  "cheese triangle": ["quesitos", "D", "quesito|quesitos|porciones", "", 16, 0, "queso"],
+
+  /* ---- meat & fish ---- */
+  "chicken thigh": ["contramuslo de pollo deshuesado", "M", "contramuslo deshuesado|contramuslo|contramuslos", "empanado relleno", 0, 0, "carne"],
+  "chicken piece": ["pollo troceado", "M", "pollo troceado|pollo entero troceado|cuarto trasero", "asado empanado", 0, 0, "carne"],
+  "chicken breast": ["pechuga de pollo", "M", "pechuga pollo fileteada|filete pechuga pollo|pechuga pollo", "pavo cocida asada empanada nugget nuggets loncha lonchas fiambre caldo crema sandwich", 0, 0, "carne"],
+  "whole chicken": ["pollo entero", "M", "pollo entero", "troceado asado", 1600, 0, "carne"],
+  "beef mince": ["carne picada de vacuno", "M", "picada vacuno|burger vacuno", "mixta cerdo pollo", 0, 0, "carne"],
+  "mixed mince": ["carne picada mixta", "M", "picada mixta|picada cerdo vacuno", "", 0, 0, "carne"],
+  "beef stew meat": ["ternera para guisar", "M", "vacuno guisar|ternera guisar|anojo guisar|guisar", "pollo cerdo cordero pavo", 0, 0, "carne"],
+  "pork loin": ["lomo de cerdo", "M", "lomo cerdo|cinta lomo", "embuchado curado loncha lonchas embutido iberico adobado sajonia", 0, 0, "carne"],
+  "pork tenderloin": ["solomillo de cerdo", "M", "solomillo cerdo", "adobado iberico", 0, 0, "carne"],
+  "pork rib": ["costillas de cerdo", "M", "costilla cerdo|costilla", "adobada barbacoa vacuno cordero", 0, 0, "carne"],
+  "pork cheek": ["carrilleras de cerdo", "M", "carrillera", "vacuno ternera", 0, 0, "carne"],
+  "pork chop": ["chuletas de cerdo", "M", "chuleta cerdo|chuleta lomo|chuleta", "cordero vacuno ternera", 0, 0, "carne"],
+  "pork belly": ["panceta", "M", "panceta|tocino", "bacon ahumada curada", 0, 0, "carne"],
+  "pork sausage": ["salchichas frescas", "M", "salchicha fresca|salchicha cerdo|longaniza", "frankfurt cocida pavo pollo", 0, 0, "carne"],
+  "bacon": ["bacon en taquitos", "M", "bacon taquitos|taquitos bacon|bacon|beicon", "queso sabor patatas aperitivo", 0, 0, "charcuter"],
+  "chorizo": ["chorizo", "M", "chorizo", "loncha lonchas loncheado pamplona pizza salsa queso pavo", 0, 0, "charcuter"],
+  "serrano ham": ["jamón serrano en lonchas", "M", "jamon serrano|jamon curado", "taquitos taco tacos pavo cocido york", { slice: 15, "": 15 }, 0, "charcuter"],
+  "serrano ham cube": ["taquitos de jamón serrano", "M", "taquitos jamon|tacos jamon", "pavo cocido york", 0, 0, "charcuter"],
+  "cooked ham": ["jamón cocido", "M", "jamon cocido|jamon york", "pavo serrano curado pizza", { slice: 15, "": 15 }, 0, "charcuter"],
+  "black pudding": ["morcilla", "M", "morcilla", "", 0, 0, "charcuter"],
+  "salmon fillet": ["lomos de salmón", "M", "lomo salmon|salmon", "ahumado pasta untar sushi pate crema", 150, 0, "pescado"],
+  "hake fillet": ["lomos de merluza", "M", "lomo merluza|merluza", "rebozada empanada varitas palitos cabeza", 150, 0, "pescado"],
+  "desalted cod": ["bacalao desalado", "M", "bacalao desalado|lomo bacalao|bacalao", "rebozado bunuelos pil", 0, 0, "pescado"],
+  "sea bream": ["dorada", "M", "dorada", "", 400, 0, "pescado"],
+  "tuna steak": ["atún fresco (lomo)", "M", "lomo atun|atun fresco|atun rojo", "lata latas aceite natural escabeche pate claro pack", 0, 0, "pescado"],
+  "tuna in oil": ["atún claro en aceite de oliva", "A", "atun claro aceite oliva|atun aceite oliva|atun claro", "natural escabeche pate fresco ensalada tomate", 0, 0, "conserva"],
+  "peeled prawn": ["gambas peladas", "M", "gamba pelada|langostino pelado|cola gamba", "surimi", 0, 0, "marisco"],
+  "squid": ["calamar limpio (anillas)", "M", "anilla calamar|calamar limpio|calamar|pota", "rebozado romana tinta relleno conserva", 0, 0, "marisco"],
+  "mussel": ["mejillones frescos", "M", "mejillon", "escabeche lata conserva vinagreta", 0, 0, "marisco"],
+  "frozen seafood mix": ["preparado de marisco para paella", "F", "preparado paella|marisco paella|mezcla marisco|cocktail marisco", "", 0, 0, "congelado"],
+  "smoked salmon": ["salmón ahumado", "M", "salmon ahumado", "pate crema untar", 0, 0, "pescado"],
+
+  /* ---- pantry ---- */
+  "olive oil": ["aceite de oliva virgen extra", "A", "aceite oliva virgen extra|aceite oliva", "spray sabor ajo guindilla trufa orujo atun sardina", 0, 0.92, "aceite"],
+  "sunflower oil": ["aceite de girasol", "A", "aceite girasol", "atun sardina", 0, 0.92, "aceite"],
+  "sherry vinegar": ["vinagre de Jerez", "A", "vinagre jerez", "", 0, 1, "vinagre"],
+  "white wine vinegar": ["vinagre de vino blanco", "A", "vinagre vino blanco|vinagre vino", "modena balsamico manzana jerez tinto", 0, 1, "vinagre"],
+  "balsamic vinegar": ["vinagre balsámico de Módena", "A", "vinagre modena|balsamico|modena", "crema", 0, 1, "vinagre"],
+  "salt": ["sal fina", "S", "sal fina|sal", "escamas ajo hierbas apio ahumada", 0, 1.2, "sal"],
+  "black pepper": ["pimienta negra molida", "S", "pimienta negra molida|pimienta negra", "blanca rosa", 0, 0.5, "especia"],
+  "sweet paprika": ["pimentón dulce", "S", "pimenton dulce", "picante vera ahumado", 0, 0.45, "especia"],
+  "smoked paprika": ["pimentón de la Vera", "S", "pimenton vera|pimenton ahumado", "", 0, 0.45, "especia"],
+  "hot paprika": ["pimentón picante", "S", "pimenton picante", "", 0, 0.45, "especia"],
+  "cumin": ["comino molido", "S", "comino molido|comino", "", 0, 0.5, "especia"],
+  "dried oregano": ["orégano", "S", "oregano", "", 0, 0.2, "especia"],
+  "dried thyme": ["tomillo", "S", "tomillo", "", 0, 0.2, "especia"],
+  "dried rosemary": ["romero", "S", "romero", "", 0, 0.2, "especia"],
+  "bay leaf": ["laurel", "S", "laurel", "", 0.2, 0, "especia"],
+  "cinnamon": ["canela molida", "S", "canela molida|canela", "rama galleta helado", 0, 0.5, "especia"],
+  "cinnamon stick": ["canela en rama", "S", "canela rama", "molida", 3, 0, "especia"],
+  "curry powder": ["curry en polvo", "S", "curry", "salsa pollo arroz pasta", 0, 0.45, "especia"],
+  "turmeric": ["cúrcuma", "S", "curcuma", "", 0, 0.5, "especia"],
+  "chilli flake": ["guindilla / cayena", "S", "cayena|guindilla", "aceite salsa piparras", 0, 0.3, "especia"],
+  "saffron": ["azafrán", "S", "azafran|colorante", "", { pinch: 0.1, "": 0.1 }, 0, "especia"],
+  "nutmeg": ["nuez moscada", "S", "nuez moscada", "", 0, 0.5, "especia"],
+  "chicken stock": ["caldo de pollo", "A", "caldo pollo", "pastilla pastillas concentrado cubito fideos", 0, 1, "caldo"],
+  "vegetable stock": ["caldo de verduras", "A", "caldo verduras", "pastilla pastillas concentrado cubito", 0, 1, "caldo"],
+  "fish stock": ["caldo de pescado", "A", "caldo pescado|fumet|caldo marisco", "pastilla pastillas concentrado", 0, 1, "caldo"],
+  "soy sauce": ["salsa de soja", "A", "salsa soja", "bebida yogur postre brotes lecitina tofu", 0, 1.1, "salsa"],
+  "honey": ["miel", "A", "miel", "galleta galletas yogur cereales caramelo mostaza", 0, 1.4, "miel"],
+  "mustard": ["mostaza", "A", "mostaza dijon|mostaza", "salsa miel hojas", 0, 1, "salsa"],
+  "mayonnaise": ["mayonesa", "A", "mayonesa", "ajo atun", 0, 0.95, "salsa"],
+  "allioli": ["alioli", "A", "alioli|allioli|salsa ajo", "", 0, 1, "salsa"],
+  "ketchup": ["kétchup", "A", "ketchup", "", 0, 1.1, "salsa"],
+  "white wine": ["vino blanco (para cocinar)", "K", "vino blanco", "vinagre espumoso moscatel", 0, 1, "vino"],
+  "red wine": ["vino tinto", "K", "vino tinto", "vinagre", 0, 1, "vino"],
+  "whisky": ["whisky", "K", "whisky|whiskey", "", 0, 1, "licor"],
+  "sugar": ["azúcar blanco", "A", "azucar blanco|azucar", "moreno glas avainillado cana panela caramelo edulcorante stevia caramelos", 0, 0.85, "azucar"],
+  "brown sugar": ["azúcar moreno", "A", "azucar moreno|azucar cana|panela", "", 0, 0.8, "azucar"],
+  "plain flour": ["harina de trigo", "A", "harina trigo|harina", "integral fuerza maiz garbanzo espelta arroz avena tempura pizza", 0, 0.55, "harina"],
+  "cornflour": ["maicena", "A", "maicena|harina fina maiz|almidon maiz", "", 0, 0.6, "harina"],
+  "baking powder": ["levadura química (gasificante)", "A", "levadura quimica|gasificante|impulsor|polvo hornear", "fresca panadera cerveza", 0, 0.9, "harina"],
+  "breadcrumb": ["pan rallado", "A", "pan rallado", "", 0, 0.45, "pan"],
+  "round rice": ["arroz redondo", "A", "arroz redondo|arroz bomba", "integral cocido vasito", 0, 0.85, "arroz"],
+  "long grain rice": ["arroz largo", "A", "arroz largo|arroz basmati|arroz jazmin", "integral cocido vasito redondo", 0, 0.85, "arroz"],
+  "spaghetti": ["espaguetis", "A", "espagueti|spaghetti", "integral bolonesa carbonara", 0, 0, "pasta"],
+  "macaroni": ["macarrones", "A", "macarron", "integral queso gratinados", 0, 0, "pasta"],
+  "penne": ["plumas (penne)", "A", "plumas|penne|macarron", "integral queso gratinados", 0, 0, "pasta"],
+  "spiral pasta": ["hélices", "A", "helices|helice|espirales|fusilli|tornillos", "integral", 0, 0, "pasta"],
+  "fideua noodle": ["fideos para fideuá", "A", "fideua|fideo grueso", "chino oriental arroz cabello fino", 0, 0, "pasta"],
+  "thin noodle": ["fideos finos", "A", "fideo fino|fideo cabello|fideo", "chino oriental arroz fideua grueso instantaneo", 0, 0, "pasta"],
+  "egg noodle": ["noodles de huevo", "A", "noodles huevo|noodles|tallarines chinos|fideos chinos", "instantaneo sabor pollo curry vaso", 0, 0, "pasta"],
+  "lasagne sheet": ["placas de lasaña", "A", "placas lasana|lasana", "bolonesa congelada verduras carne", 16, 0, "pasta"],
+  "cannelloni sheet": ["placas de canelones", "A", "placas canelones|canelones", "rellenos congelados carne atun espinacas", 8, 0, "pasta"],
+  "gnocchi": ["ñoquis", "A", "noquis|gnocchi|noqui", "", 0, 0, "pasta"],
+  "couscous": ["cuscús", "A", "cuscus|couscous", "", 0, 0.8, "pasta"],
+  "quinoa": ["quinoa", "A", "quinoa", "cocida vasito ensalada", 0, 0.8, "legumbre"],
+  "oat": ["copos de avena", "A", "copos avena|avena", "bebida galleta galletas barrita barritas harina", 0, 0.4, "cereal"],
+  "granola": ["granola o muesli", "A", "granola|muesli|crunchy", "barrita barritas", 0, 0.4, "cereal"],
+  "dried lentil": ["lentejas pardinas", "A", "lenteja pardina|lenteja", "cocida cocidas roja rojas coral ensalada", 0, 0.85, "legumbre"],
+  "red lentil": ["lentejas rojas (coral)", "A", "lenteja roja|lenteja coral", "cocida pasta", 0, 0.85, "legumbre"],
+  "cooked lentil": ["lentejas cocidas", "A", "lenteja cocida", "", 0, 0, "legumbre"],
+  "cooked chickpea": ["garbanzos cocidos", "A", "garbanzo cocido", "espinacas hummus", 0, 0, "legumbre"],
+  "dried chickpea": ["garbanzos secos", "A", "garbanzo", "cocido cocidos harina hummus snack tostado espinacas", 0, 0.8, "legumbre"],
+  "cooked white bean": ["alubias blancas cocidas", "A", "alubia blanca cocida|alubia cocida|judia blanca cocida", "roja pinta negra", 0, 0, "legumbre"],
+  "dried white bean": ["alubias blancas (fabes)", "A", "fabes|faba|alubia blanca", "cocida cocidas fabada", 0, 0.8, "legumbre"],
+  "cooked kidney bean": ["alubias rojas cocidas", "A", "alubia roja cocida|alubia roja|judia roja", "", 0, 0, "legumbre"],
+  "cooked black bean": ["alubias negras cocidas", "A", "alubia negra|frijol negro|judia negra", "", 0, 0, "legumbre"],
+  "coconut milk": ["leche de coco", "A", "leche coco", "bebida", 0, 1, "conserva"],
+  "crushed tomato": ["tomate triturado", "A", "tomate triturado", "", 0, 1, "conserva"],
+  "tomato sauce": ["tomate frito", "A", "tomate frito", "", 0, 1, "conserva"],
+  "tomato paste": ["tomate concentrado", "A", "tomate concentrado|concentrado tomate", "", 0, 1.1, "conserva"],
+  "roasted red pepper": ["pimientos asados o del piquillo", "A", "pimiento asado|piquillo", "relleno rellenos", 0, 0, "conserva"],
+  "green olive": ["aceitunas verdes", "A", "aceituna verde|aceituna manzanilla|aceituna", "negra negras pate", 0, 0, "aceituna"],
+  "black olive": ["aceitunas negras", "A", "aceituna negra|aceituna kalamata", "verde pate", 0, 0, "aceituna"],
+  "pesto": ["salsa pesto", "A", "pesto", "", 0, 1, "salsa"],
+  "hummus": ["hummus", "A", "hummus|humus", "", 0, 1, ""],
+  "almond": ["almendras", "A", "almendra tostada|almendra marcona|almendra cruda|almendra", "molida laminada bebida leche turron chocolate crema", 0, 0, "fruto"],
+  "walnut": ["nueces", "A", "nuez|nueces", "moscada macadamia", 0, 0, "fruto"],
+  "dark chocolate": ["chocolate negro para postres", "A", "chocolate fondant|chocolate negro postres|chocolate negro", "galleta bombon bombones leche blanco relleno almendras naranja barrita", 0, 0, "chocolate"],
+  "cocoa powder": ["cacao puro en polvo", "A", "cacao puro|cacao polvo|cacao desgrasado", "soluble instantaneo galleta crema", 0, 0.45, "cacao"],
+  "maria biscuit": ["galletas María", "A", "galleta maria|maria", "chocolate", 7, 0, "galleta"],
+  "pineapple in juice": ["piña en su jugo", "A", "pina jugo|pina almibar|pina", "zumo natural fresca", 0, 0, "conserva"],
+  "sweetcorn": ["maíz dulce", "A", "maiz dulce", "palomitas tortitas harina", 0, 0, "conserva"],
+  "tortilla wrap": ["tortillas de trigo (wraps)", "B", "tortilla trigo|wrap|tortilla", "patata patatas cebolla chips nachos maiz", 40, 0, "pan"],
+  "pizza base": ["masa de pizza", "B", "masa pizza|base pizza", "", 260, 0, "masa"],
+  "puff pastry sheet": ["hojaldre", "B", "hojaldre", "palmera palmeras napolitana caracola", 230, 0, "masa"],
+  "shortcrust pastry": ["masa quebrada", "B", "masa quebrada|quebrada", "", 230, 0, "masa"],
+  "tofu": ["tofu", "A", "tofu", "", 0, 0, ""],
+
+  /* ---- bakery ---- */
+  "baguette": ["barra de pan", "B", "barra pan|pan barra|baguette|barra", "rallado molde tostado chocolate cereales", 250, 0, "pan"],
+  "sandwich bread": ["pan de molde", "B", "pan molde", "hamburguesa perritos rallado", { slice: 25, "": 450 }, 0, "pan"],
+  "rustic bread": ["pan rústico", "B", "pan rustico|pan payes|hogaza|chapata", "rallado", { slice: 40, "": 500 }, 0, "pan"],
+  "burger bun": ["pan de hamburguesa", "B", "pan hamburguesa|panecillo hamburguesa", "", 60, 0, "pan"],
+
+  /* ---- frozen ---- */
+  "frozen pea": ["guisantes congelados", "F", "guisante", "conserva lata jamon", 0, 0, "congelado"],
+  "frozen berry": ["frutos rojos congelados", "F", "frutos rojos|frutas bosque|frutos bosque", "yogur helado mermelada sabor infusion", 0, 0, "congelado"],
+  "frozen stir fry vegetable": ["verduras para saltear", "F", "salteado verduras|verduras saltear|wok verduras|salteado", "arroz pasta gambas pollo", 0, 0, "congelado"]
+};
+
+/* other names people write for the same things */
+var INGR_ALIAS = {
+  "bay leave": "bay leaf", "laurel leave": "bay leaf",
+  "zucchini": "courgette", "eggplant": "aubergine", "bell pepper": "red pepper", "red bell pepper": "red pepper",
+  "green bell pepper": "green pepper", "scallion": "spring onion", "green onion": "spring onion", "cilantro": "coriander",
+  "chickpea": "cooked chickpea", "garbanzo": "cooked chickpea", "lentil": "dried lentil", "brown lentil": "dried lentil",
+  "white bean": "cooked white bean", "cannellini bean": "cooked white bean", "kidney bean": "cooked kidney bean", "black bean": "cooked black bean",
+  "rice": "long grain rice", "basmati rice": "long grain rice", "paella rice": "round rice", "arborio rice": "round rice", "risotto rice": "round rice",
+  "pasta": "penne", "fusilli": "spiral pasta", "tagliatelle": "spaghetti", "linguine": "spaghetti", "noodle": "egg noodle",
+  "flour": "plain flour", "all purpose flour": "plain flour", "self raising flour": "plain flour", "corn starch": "cornflour", "cornstarch": "cornflour",
+  "extra virgin olive oil": "olive oil", "oil": "olive oil", "vegetable oil": "sunflower oil",
+  "cream": "cooking cream", "single cream": "cooking cream", "double cream": "whipping cream", "heavy cream": "whipping cream",
+  "yogurt": "plain yogurt", "yoghurt": "plain yogurt", "natural yogurt": "plain yogurt", "greek yoghurt": "greek yogurt",
+  "grated cheese": "shredded cheese", "cheddar": "shredded cheese", "parmesan cheese": "parmesan", "parmigiano": "parmesan",
+  "tuna": "tuna in oil", "tinned tuna": "tuna in oil", "canned tuna": "tuna in oil",
+  "prawn": "peeled prawn", "shrimp": "peeled prawn", "king prawn": "peeled prawn",
+  "chicken": "chicken breast", "chicken fillet": "chicken breast", "chicken thigh fillet": "chicken thigh",
+  "ground beef": "beef mince", "minced meat": "mixed mince", "mince": "beef mince", "pork mince": "mixed mince",
+  "salmon": "salmon fillet", "hake": "hake fillet", "cod": "desalted cod", "white fish": "hake fillet",
+  "ham": "cooked ham", "jamon": "serrano ham", "prosciutto": "serrano ham", "pancetta": "bacon", "streaky bacon": "bacon",
+  "tinned tomato": "crushed tomato", "canned tomato": "crushed tomato", "crushed tomatoes": "crushed tomato", "passata": "crushed tomato",
+  "tomato puree": "tomato paste", "tomato frito": "tomato sauce",
+  "stock": "chicken stock", "chicken broth": "chicken stock", "vegetable broth": "vegetable stock", "stock cube": "chicken stock",
+  "paprika": "sweet paprika", "pimenton": "sweet paprika", "chilli powder": "hot paprika", "chili flake": "chilli flake", "red pepper flake": "chilli flake", "cayenne": "chilli flake",
+  "oregano": "dried oregano", "thyme": "dried thyme", "rosemary": "dried rosemary", "ground cinnamon": "cinnamon", "ground cumin": "cumin",
+  "caster sugar": "sugar", "granulated sugar": "sugar", "white sugar": "sugar", "icing sugar": "sugar",
+  "bread": "baguette", "breadcrumbs": "breadcrumb", "panko": "breadcrumb", "tortilla": "tortilla wrap", "wrap": "tortilla wrap", "flour tortilla": "tortilla wrap",
+  "pea": "frozen pea", "corn": "sweetcorn", "sweet corn": "sweetcorn", "chocolate": "dark chocolate", "cocoa": "cocoa powder",
+  "berry": "frozen berry", "mixed berry": "frozen berry", "oatmeal": "oat", "rolled oat": "oat", "porridge oat": "oat",
+  "asparagus": "green asparagus", "mushroom button": "mushroom", "button mushroom": "mushroom", "wild mushroom": "mixed mushroom",
+  "puff pastry": "puff pastry sheet", "lasagna sheet": "lasagne sheet", "olive": "green olive", "kalamata olive": "black olive",
+  "egg yolk": "egg", "egg white": "egg", "garlic clove": "garlic", "clove garlic": "garlic", "lemon juice": "lemon", "lime juice": "lime",
+  "baby spinach": "spinach", "romaine lettuce": "lettuce", "iceberg lettuce": "lettuce",
+
+  /* everyday Spanish shorthand (the full Spanish names above already work) */
+  "sal": "salt", "pimienta": "black pepper", "aceite": "olive oil", "aceite de oliva": "olive oil", "aove": "olive oil",
+  "aceite de girasol": "sunflower oil", "vinagre": "white wine vinegar", "azucar": "sugar", "harina": "plain flour",
+  "arroz": "round rice", "lentejas": "dried lentil", "garbanzos": "cooked chickpea", "alubias": "cooked white bean",
+  "judias blancas": "cooked white bean", "comino": "cumin", "canela": "cinnamon", "nata": "cooking cream", "yogur": "plain yogurt",
+  "pan": "baguette", "pollo": "chicken breast", "pechuga": "chicken breast", "pechuga de pollo": "chicken breast",
+  "muslos de pollo": "chicken thigh", "carne picada": "beef mince", "atun": "tuna in oil", "gambas": "peeled prawn",
+  "merluza": "hake fillet", "salmon fresco": "salmon fillet", "bacalao": "desalted cod", "calamares": "squid",
+  "pimiento": "red pepper", "pimientos": "red pepper", "setas": "mixed mushroom", "espinacas": "spinach", "guisantes": "frozen pea",
+  "maiz": "sweetcorn", "caldo": "chicken stock", "limones": "lemon", "cebolletas": "spring onion", "puerros": "leek",
+  "fideos": "thin noodle", "tomate natural": "tomato", "vino": "white wine", "jamon serrano": "serrano ham", "taquitos de jamon": "serrano ham cube",
+  "queso rallado": "shredded cheese", "queso fresco": "cream cheese", "levadura": "baking powder", "maicena": "cornflour"
+};
+
+/* ============================================================
+   RECIPE COLLECTION  (built in; a copy lands in the library
+   when you swipe right or save one)
+   ============================================================ */
+var COLLECTION = [], COLL_BY = {};
+function loadCollection() {
+  if (COLLECTION.length) return;
+  COLLECTION = COLLECTION_RAW.map(function (a) {
+    var tags = String(a[7] || "").split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+    if (a[6] && a[6] <= 30 && tags.indexOf("quick") < 0) tags.push("quick");
+    return {
+      cid: a[0], title: a[1], es: a[2], emoji: a[3], category: a[4], servings: a[5], minutes: a[6], tags: tags,
+      ingredients: String(a[8]).split("|").map(function (l) {
+        var p = parseIngredient(l.trim()) || { qty: null, unit: "", item: l.trim() };
+        return { qty: p.qty, unit: p.unit, item: p.item };
+      }),
+      notes: a[9], source: "SoupLife collection"
+    };
+  });
+  COLL_BY = {};
+  COLLECTION.forEach(function (r) { COLL_BY[r.cid] = r; });
+}
+function libByCid(cid) {
+  for (var i = 0; i < recipes.length; i++) if (recipes[i].cid === cid) return recipes[i];
+  return null;
+}
+function copyToLibrary(c) {
+  var r = {
+    id: uid(), cid: c.cid, title: c.title, es: c.es, emoji: c.emoji, category: c.category,
+    servings: c.servings, minutes: c.minutes, tags: c.tags.slice(), source: c.source || "SoupLife collection",
+    notes: c.notes, ingredients: c.ingredients.map(function (i) { return { qty: i.qty, unit: i.unit, item: i.item }; }),
+    created: Date.now(), updated: Date.now()
+  };
+  recipes.push(r); saveRecipes();
+  return r;
+}
+
+/* ============================================================
+   INGREDIENT LOOKUP  (English or Spanish name -> dictionary entry)
+   ============================================================ */
+var AISLE_CODE = { P: "Produce", M: "Meat & fish", D: "Dairy & eggs", B: "Bakery", F: "Frozen", A: "Pantry", S: "Spices", K: "Drinks" };
+var INGR_IDX = null, INGR_MEMO = {};
+function buildIngrIndex() {
+  INGR_IDX = {};
+  Object.keys(INGR).forEach(function (k) { INGR_IDX[k] = k; });
+  Object.keys(INGR_ALIAS).forEach(function (a) { var n = normName(a); if (!INGR_IDX[n]) INGR_IDX[n] = INGR_ALIAS[a]; });
+  Object.keys(INGR).forEach(function (k) {
+    var es = normName(String(INGR[k][0]).split("(")[0].split("/")[0]);
+    if (es && !INGR_IDX[es]) INGR_IDX[es] = k;
+  });
+}
+function ingKey(name) {
+  if (!INGR_IDX) buildIngrIndex();
+  var n = normName(name);
+  if (!n) return null;
+  if (Object.prototype.hasOwnProperty.call(INGR_MEMO, n)) return INGR_MEMO[n];
+  var hit = INGR_IDX[n] || null;
+  if (!hit) {
+    var tag = distinctTag(n), s = " " + n + " ", bestLen = 0;
+    for (var k in INGR_IDX) {
+      if (k.length > bestLen && s.indexOf(" " + k + " ") > -1 && distinctTag(k) === tag) { hit = INGR_IDX[k]; bestLen = k.length; }
+    }
+  }
+  INGR_MEMO[n] = hit;
+  return hit;
+}
+function ingInfo(name) {
+  var k = ingKey(name);
+  if (!k) return null;
+  var a = INGR[k];
+  return { key: k, es: a[0], aisle: AISLE_CODE[a[1]] || "Other", q: a[2] || "", x: a[3] || "", w: a[4] || null, d: a[5] || 1, hint: a[6] || "" };
+}
+/* show the Spanish name only when it adds something */
+function esFor(name) {
+  var i = ingInfo(name);
+  if (!i) return "";
+  return foldAccents(i.es).toLowerCase() === foldAccents(String(name).split(",")[0]).toLowerCase().trim() ? "" : i.es;
+}
+
+/* grams per piece, or per clove/slice/bunch... */
+function pieceGrams(info, unitName) {
+  if (!info || !info.w) return null;
+  if (typeof info.w === "number") return unitName ? null : info.w;
+  var v = info.w[unitName || ""];
+  return v != null ? v : null;
+}
+/* any amount -> what we know of it in grams, millilitres and pieces */
+function amountsOf(group, base, unitName, info) {
+  var d = (info && info.d) || 1, out = { g: null, ml: null, n: null, unit: "" };
+  if (base == null || !(base > 0)) return out;
+  if (group === "mass") { out.g = base; out.ml = base / d; }
+  else if (group === "imass") { out.g = base * 28.35; out.ml = out.g / d; }
+  else if (group === "vol") { out.ml = base; out.g = base * d; }
+  else if (group === "spoon") { out.ml = base * 5; out.g = out.ml * d; }
+  else {
+    out.n = base;
+    if (group === "u") out.unit = unitName || "";
+    var w = pieceGrams(info, group === "u" ? unitName : "");
+    if (w != null) { out.g = base * w; out.ml = out.g / d; }
+  }
+  return out;
+}
+
+/* ============================================================
+   MERCADONA PRICES
+   The catalogue comes from your own Google Apps Script (see README);
+   matching and maths happen here, in the browser.
+   ============================================================ */
+var MERCA = { cfg: { url: "", pc: "", budget: null, key: "" }, data: null, prods: null, byId: {}, memo: {}, map: {}, ver: 0 };
+var IMG_BASE = "https://prod-mercadona.imgix.net/images/";
+var STOPW = ["de", "del", "la", "el", "los", "las", "en", "para", "con", "y", "al", "a"];
+
+function loadMerca() {
+  try { MERCA.cfg = Object.assign({ url: "", pc: "", budget: null, key: "" }, JSON.parse(Store.get(K.mcfg) || "{}")); } catch (e) { }
+  try { MERCA.map = JSON.parse(Store.get(K.mmap) || "{}") || {}; } catch (e) { MERCA.map = {}; }
+  if (!MERCA.prods) {
+    try { var d = JSON.parse(Store.get(K.mcat) || "null"); if (d && d.p && d.p.length) indexCatalogue(d); } catch (e) { }
+  }
+}
+function saveMercaCfg() { Store.set(K.mcfg, JSON.stringify(MERCA.cfg)); }
+function saveMercaMap() { Store.set(K.mmap, JSON.stringify(MERCA.map)); MERCA.memo = {}; MERCA.ver++; costMemo = {}; }
+
+function indexCatalogue(d) {
+  MERCA.data = d; MERCA.memo = {}; MERCA.byId = {}; MERCA.ver++; costMemo = {};
+  MERCA.prods = d.p.map(function (a, i) {
+    var cat = d.c && d.c[a[3]] ? d.c[a[3]] : [];
+    var p = {
+      i: i, id: String(a[0]), name: String(a[1] || ""), pack: String(a[2] || ""), cat: cat.filter(Boolean).join(" › "),
+      up: +a[4] || 0, bp: +a[5] || 0, rp: +a[6] || 0, rf: String(a[7] || ""), sm: +a[8] || 0,
+      minb: +a[9] || 0, incb: +a[10] || 0, img: a[11] || "", off: +a[12] || 0, us: +a[13] || 0, sf: String(a[14] || "")
+    };
+    p.toks = foldAccents(p.name).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    p.cats = foldAccents(cat.join(" ")).toLowerCase();
+    MERCA.byId[p.id] = p;
+    return p;
+  }).filter(function (p) { return p.up > 0 || p.bp > 0; });
+}
+function tokHit(toks, w) {
+  for (var i = 0; i < toks.length; i++) {
+    var t = toks[i];
+    if (t === w || t === w + "s" || t === w + "es" || (w.length >= 5 && t.indexOf(w) === 0)) return true;
+  }
+  return false;
+}
+function refPer(p) { return p.sm === 1 && p.bp > 0 ? p.bp : (p.rp > 0 ? p.rp : p.up); }
+/* query: "a b|c d" (all words of one alternative must match), exclude: "x y" */
+function searchProducts(query, exclude, hint, limit) {
+  if (!MERCA.prods) return [];
+  var alts = String(query || "").split("|").map(function (s) { return foldAccents(s).toLowerCase().trim(); }).filter(Boolean);
+  var ex = foldAccents(exclude || "").toLowerCase().split(/\s+/).filter(Boolean);
+  var h = foldAccents(hint || "").toLowerCase();
+  var seen = {}, out = [];
+  alts.forEach(function (alt, ai) {
+    var words = alt.split(/[^a-z0-9]+/).filter(function (w) { return w && STOPW.indexOf(w) < 0; });
+    if (!words.length) return;
+    MERCA.prods.forEach(function (p) {
+      if (seen[p.i]) return;
+      for (var i = 0; i < words.length; i++) if (!tokHit(p.toks, words[i])) return;
+      for (var j = 0; j < ex.length; j++) if (tokHit(p.toks, ex[j])) return;
+      var extra = p.toks.filter(function (t) { return STOPW.indexOf(t) < 0 && t !== "hacendado"; }).length - words.length;
+      var score = 100 - ai * 12 - Math.max(0, extra) * 2 + (h && p.cats.indexOf(h) > -1 ? 25 : 0);
+      seen[p.i] = 1;
+      out.push({ p: p, s: score });
+    });
+  });
+  out.sort(function (a, b) { return b.s - a.s || refPer(a.p) - refPer(b.p); });
+  return out.slice(0, limit || 8).map(function (o) { return o.p; });
+}
+/* free text from the product picker: every word (3+ letters) must start a word in the name */
+function freeSearch(text, limit) {
+  if (!MERCA.prods) return [];
+  var words = foldAccents(text).toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1 && STOPW.indexOf(w) < 0; });
+  if (!words.length) return [];
+  var out = [];
+  MERCA.prods.forEach(function (p) {
+    for (var i = 0; i < words.length; i++) {
+      var ok = false;
+      for (var j = 0; j < p.toks.length; j++) if (p.toks[j].indexOf(words[i]) === 0) { ok = true; break; }
+      if (!ok) return;
+    }
+    out.push(p);
+  });
+  out.sort(function (a, b) { return a.toks.length - b.toks.length || refPer(a) - refPer(b); });
+  return out.slice(0, limit || 30);
+}
+function productFor(name) {
+  if (!MERCA.prods) return null;
+  var nk = normName(name);
+  if (!nk) return null;
+  if (MERCA.map[nk] && MERCA.byId[MERCA.map[nk]]) return MERCA.byId[MERCA.map[nk]];
+  if (Object.prototype.hasOwnProperty.call(MERCA.memo, nk)) return MERCA.memo[nk];
+  var info = ingInfo(name), res = null;
+  if (info && info.q) res = searchProducts(info.q, info.x, info.hint, 1)[0] || null;
+  MERCA.memo[nk] = res;
+  return res;
+}
+/* "kg" / "L" / "ud" / "100 ml" -> {dim, f} where f is that unit in g / ml / pieces */
+function refUnit(rf) {
+  var s = String(rf || "").toLowerCase().replace(",", ".").trim();
+  var m = s.match(/^(\d*\.?\d+)?\s*([a-z]+)/);
+  if (!m) return null;
+  var n = m[1] ? parseFloat(m[1]) : 1, u = m[2];
+  if (u === "kg" || u === "kilo") return { dim: "g", f: 1000 * n };
+  if (u === "g" || u === "gr") return { dim: "g", f: n };
+  if (u === "l" || u === "lt" || u === "litro" || u === "litros") return { dim: "ml", f: 1000 * n };
+  if (u === "ml") return { dim: "ml", f: n };
+  if (u === "cl") return { dim: "ml", f: 10 * n };
+  if (u === "docena") return { dim: "n", f: 12 * n };
+  if (/^(ud|uds|u|un|unidad|unidades|pieza|piezas)$/.test(u)) return { dim: "n", f: n };
+  return null;
+}
+/* what one pack holds, in the product's reference dimension */
+function packOf(p) {
+  var ru = refUnit(p.rf);
+  if (!ru || !(p.rp > 0) || !(p.up > 0)) return null;
+  return { dim: ru.dim, size: (p.up / p.rp) * ru.f };
+}
+function packText(p) {
+  var bits = [];
+  if (p.pack) bits.push(p.pack);
+  if (p.sm === 1 && p.bp > 0) bits.push("al peso");
+  else {
+    var pk = packOf(p);
+    if (pk) {
+      var v = pk.size;
+      if (pk.dim === "g") bits.push(v >= 1000 ? decNum(v / 1000) + " kg" : Math.round(v) + " g");
+      else if (pk.dim === "ml") bits.push(v >= 1000 ? decNum(v / 1000) + " l" : Math.round(v) + " ml");
+      else if (Math.round(v) > 1) bits.push(Math.round(v) + " ud");
+    } else if (p.us > 0 && p.sf) bits.push(decNum(p.us) + " " + p.sf);
+  }
+  return bits.join(" · ");
+}
+function euro(n) { return "€" + (Math.round(n * 100) / 100).toFixed(2); }
+function euroShort(n) { return Math.abs(n - Math.round(n)) < 0.005 ? "€" + Math.round(n) : euro(n); }
+/* how much of a product an amount needs: {packs, cost (what you pay), used (what the dish uses), approx} */
+function costFor(p, amt, info) {
+  if (!p) return null;
+  if (p.sm === 1 && p.bp > 0) {                     /* sold loose, priced per kg */
+    var kg = amt.g != null ? amt.g / 1000 : null;
+    if (kg == null) return { loose: true, kg: Math.max(p.minb || 0.25, 0.25), cost: Math.max(p.minb || 0.25, 0.25) * p.bp, used: null, approx: true };
+    var buy = Math.max(kg, p.minb || 0);
+    if (p.incb > 0) buy = Math.ceil(buy / p.incb - 1e-6) * p.incb;
+    return { loose: true, kg: buy, cost: buy * p.bp, used: kg * p.bp };
+  }
+  var pk = packOf(p), need = null;
+  if (pk) {
+    if (pk.dim === "g") need = amt.g;
+    else if (pk.dim === "ml") need = amt.ml != null ? amt.ml : amt.g;
+    else {                                          /* sold by the piece */
+      if (amt.n != null && !amt.unit) need = amt.n;
+      else if (amt.g != null) { var w = pieceGrams(info, ""); if (w) need = amt.g / w; }
+    }
+  }
+  if (need == null || !(need > 0) || !pk || !(pk.size > 0)) return { packs: 1, cost: p.up, used: null, approx: true };
+  var packs = Math.max(1, Math.ceil(need / pk.size - 0.03));
+  if (packs > 60) return { packs: 1, cost: p.up, used: null, approx: true };
+  return { packs: packs, cost: packs * p.up, used: (need / pk.size) * p.up };
+}
+/* the cost of cooking one recipe (only what it uses), for the cards */
+var costMemo = {};
+function costOf(r, servings) {
+  if (!MERCA.prods || !r) return null;
+  var base = Number(r.servings) || 1, want = servings || base;
+  var mk = (r.id || r.cid) + "|" + want + "|" + MERCA.ver + "|" + (r.updated || 0);
+  if (costMemo[mk]) return costMemo[mk];
+  var scale = want / base, total = 0, priced = 0, n = 0;
+  (r.ingredients || []).forEach(function (ing) {
+    if (!ing.item) return;
+    n++;
+    var p = productFor(ing.item);
+    if (!p || ing.qty == null) return;
+    var u = ing.unit ? UNITS[String(ing.unit).toLowerCase()] : null;
+    var info = ingInfo(ing.item);
+    var c = costFor(p, amountsOf(u ? u.g : "none", ing.qty * (u ? u.f : 1) * scale, u ? u.d : "", info), info);
+    if (c && c.used != null) { total += c.used; priced++; }
+  });
+  var res = { total: total, per: total / want, priced: priced, of: n };
+  costMemo[mk] = res;
+  return res;
+}
+function pricesAge() {
+  if (!MERCA.data || !MERCA.data.at) return null;
+  var t = Date.parse(MERCA.data.at);
+  return isNaN(t) ? null : (Date.now() - t) / 864e5;
+}
+
+/* ---------- settings sheet ---------- */
+function openMercaSettings() {
+  var body = el("div");
+  body.appendChild(sheetHead("Mercadona prices", "Shop"));
+  body.appendChild(el("p", { class: "hint", style: "margin:0 0 14px", text: "SoupLife can price your week at your nearest Mercadona: each ingredient is matched to a product, packs are rounded up, and the market list shows the total. Mercadona has no public API, so a small script in your own Google account fetches their online shop's catalogue for your postcode. Setting it up takes about 10 minutes on a computer — the steps are in the README." }));
+  var fUrl = el("input", { class: "inp", value: MERCA.cfg.url || "", placeholder: "https://script.google.com/macros/s/…/exec", autocomplete: "off", spellcheck: "false" });
+  var fPc = el("input", { class: "inp mono", value: MERCA.cfg.pc || "", placeholder: "46001", inputmode: "numeric", maxlength: "5" });
+  var fBud = el("input", { class: "inp mono", type: "number", min: "0", step: "5", value: MERCA.cfg.budget || "", placeholder: "60" });
+  var fKey = el("input", { class: "inp", value: MERCA.cfg.key || "", placeholder: "Only if you set KEY in the script", autocomplete: "off", spellcheck: "false" });
+  body.appendChild(el("label", { class: "field" }, [el("span", { class: "lbl", text: "Your script's Web app URL" }), fUrl]));
+  body.appendChild(el("div", { class: "row" }, [
+    el("label", { class: "field" }, [el("span", { class: "lbl", text: "Postcode" }), fPc]),
+    el("label", { class: "field" }, [el("span", { class: "lbl", text: "Weekly budget (€, optional)" }), fBud])
+  ]));
+  body.appendChild(el("label", { class: "field" }, [el("span", { class: "lbl", text: "Script key (optional)" }), fKey]));
+  var status = el("div", { class: "note", style: "margin-bottom:14px" });
+  function showStatus() {
+    status.className = "note";
+    if (MERCA.prods) {
+      var age = pricesAge();
+      status.textContent = MERCA.prods.length.toLocaleString() + " products loaded for postcode " + (MERCA.data.pc || "?") + " (warehouse " + (MERCA.data.wh || "?") + "), " +
+        (age == null ? "" : age < 1 ? "today." : Math.round(age) + (Math.round(age) === 1 ? " day ago." : " days ago.")) + (age > 7 ? " Worth a refresh." : "");
+    } else status.textContent = "No prices loaded yet.";
+  }
+  showStatus();
+  body.appendChild(status);
+  var go = el("button", { class: "btn primary", text: MERCA.prods ? "Save and refresh prices" : "Save and load prices" });
+  go.addEventListener("click", function () {
+    MERCA.cfg.url = fUrl.value.trim(); MERCA.cfg.pc = fPc.value.trim(); MERCA.cfg.key = fKey.value.trim();
+    MERCA.cfg.budget = fBud.value ? Math.max(0, parseFloat(fBud.value)) || null : null;
+    saveMercaCfg();
+    if (!/^https:\/\//.test(MERCA.cfg.url)) { status.className = "note bad"; status.textContent = "Paste your script's Web app URL first — it starts with https:// and ends in /exec."; fUrl.focus(); return; }
+    if (!/^\d{5}$/.test(MERCA.cfg.pc)) { status.className = "note bad"; status.textContent = "The postcode needs 5 digits."; fPc.focus(); return; }
+    go.disabled = true; go.textContent = "Loading…";
+    status.className = "note"; status.textContent = "Fetching Mercadona's catalogue for " + MERCA.cfg.pc + ". The first load takes about a minute; keep this open.";
+    fetchPrices().then(function () {
+      go.disabled = false; go.textContent = "Save and refresh prices"; showStatus();
+      toast(MERCA.prods.length.toLocaleString() + " Mercadona prices loaded");
+      afterPricesChange();
+    }, function (err) {
+      go.disabled = false; go.textContent = "Try again";
+      status.className = "note bad"; status.textContent = "Couldn't load prices: " + err.message;
+    });
+  });
+  body.appendChild(el("div", { class: "row" }, [
+    go,
+    el("button", { class: "btn ghost", text: "Save settings only", onclick: function () {
+      MERCA.cfg.url = fUrl.value.trim(); MERCA.cfg.pc = fPc.value.trim(); MERCA.cfg.key = fKey.value.trim();
+      MERCA.cfg.budget = fBud.value ? Math.max(0, parseFloat(fBud.value)) || null : null;
+      saveMercaCfg(); closeSheet(); afterPricesChange(); toast("Saved");
+    } })
+  ]));
+  if (MERCA.prods) {
+    body.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [
+      el("button", { class: "btn sm ghost danger", style: "flex:0 0 auto", text: "Remove prices from this device", onclick: function () {
+        Store.del(K.mcat); MERCA.prods = null; MERCA.data = null; MERCA.ver++; costMemo = {}; closeSheet(); afterPricesChange(); toast("Prices removed");
+      } }),
+      Object.keys(MERCA.map).length ? el("button", { class: "btn sm ghost", style: "flex:0 0 auto", text: "Forget my " + Object.keys(MERCA.map).length + " product choices", onclick: function () {
+        MERCA.map = {}; saveMercaMap(); closeSheet(); afterPricesChange(); toast("Back to automatic matches");
+      } }) : null
+    ]));
+  }
+  body.appendChild(el("p", { class: "hint", style: "margin-top:16px", text: "Prices are an estimate: the online shop's prices for your postcode, matched automatically. Tap any line on the market list to choose a different product — SoupLife remembers your choice." }));
+  openSheet(body);
+}
+function fetchPrices() {
+  var url = MERCA.cfg.url, sep = url.indexOf("?") > -1 ? "&" : "?";
+  var full = url + sep + "action=catalog&pc=" + encodeURIComponent(MERCA.cfg.pc) + (MERCA.cfg.key ? "&key=" + encodeURIComponent(MERCA.cfg.key) : "");
+  var ctl = window.AbortController ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function () { ctl.abort(); }, 330000) : null;
+  return fetch(full, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+    if (!r.ok) throw new Error("the script answered " + r.status + ". Check that the deployment's access is set to “Anyone”.");
+    return r.json();
+  }, function () {
+    throw new Error("the script couldn't be reached. Check the URL ends in /exec and that access is set to “Anyone”.");
+  }).then(function (d) {
+    if (timer) clearTimeout(timer);
+    if (!d || !d.ok) throw new Error((d && d.error) || "the script sent back something unexpected.");
+    if (!Array.isArray(d.products) || !d.products.length) throw new Error("no products came back.");
+    var slim = { pc: MERCA.cfg.pc, wh: d.wh, at: d.fetched || new Date().toISOString(), c: d.cats || [], p: d.products };
+    var txt = JSON.stringify(slim);
+    Store.set(K.mcat, txt);
+    if (Store.persistent && Store.get(K.mcat) !== txt) toast("Prices loaded for this visit only — the browser has no room to keep them", true);
+    indexCatalogue(slim);
+  });
+}
+function afterPricesChange() { render(); if (currentView === "swipe") { renderSwipeHead(); renderDeck(); } }
+
+/* ---------- product picker ---------- */
+function openProductPicker(row) {
+  var body = el("div");
+  body.appendChild(sheetHead(row.name + (row.es ? " · " + row.es : ""), "Choose the Mercadona product"));
+  var current = productFor(row.name);
+  var info = ingInfo(row.name);
+  var q0 = info ? (info.q.split("|").pop()) : row.name;
+  var inp = el("input", { class: "inp", type: "search", value: q0, placeholder: "Search Mercadona products", "aria-label": "Search Mercadona products" });
+  var list = el("div", { class: "plist" });
+  function pick(p) {
+    if (p) MERCA.map[row.nk] = p.id; else delete MERCA.map[row.nk];
+    saveMercaMap(); closeSheet(); render(); toast(p ? "Using " + p.name : "Back to the automatic match");
+  }
+  function draw() {
+    list.innerHTML = "";
+    var res = freeSearch(inp.value, 40);
+    if (!res.length && info) res = searchProducts(info.q, "", "", 20);
+    if (!res.length) { list.appendChild(el("p", { class: "hint", text: "Nothing found. Try one word in Spanish, such as “cebolla” or “atún”." })); return; }
+    res.forEach(function (p) {
+      var c = costFor(p, row.base > 0 ? amountsOf(row.group, row.base, row.unitName, info) : { g: null, ml: null, n: null }, info);
+      list.appendChild(el("button", { class: "pitem" + (current && current.id === p.id ? " on" : ""), onclick: function () { pick(p); } }, [
+        p.img ? el("img", { src: IMG_BASE + p.img + "?fit=crop&h=96&w=96", alt: "", loading: "lazy", width: "48", height: "48" }) : el("span", { class: "noimg", text: "·" }),
+        el("span", { class: "pt" }, [
+          el("b", { text: p.name }),
+          el("small", { text: [packText(p), refPer(p) ? euro(refPer(p)) + "/" + (p.sm === 1 ? "kg" : (p.rf || "ud")) : ""].filter(Boolean).join(" · ") })
+        ]),
+        el("span", { class: "pp mono", text: c ? euro(c.cost) : euro(p.up) })
+      ]));
+    });
+  }
+  inp.addEventListener("input", draw);
+  body.appendChild(inp);
+  body.appendChild(list);
+  draw();
+  body.appendChild(el("div", { class: "row", style: "margin-top:14px" }, [
+    MERCA.map[row.nk] ? el("button", { class: "btn", style: "flex:0 0 auto", text: "Use the automatic match", onclick: function () { pick(null); } }) : null,
+    current ? el("a", { class: "btn ghost", style: "flex:0 0 auto", href: "https://tienda.mercadona.es/product/" + encodeURIComponent(current.id) + "/", target: "_blank", rel: "noopener", text: "See it on Mercadona" }) : null
+  ]));
+  openSheet(body, true);
+}
+
+/* ============================================================
+   SWIPE DECK
+   right = cook it this week · left = not now · up = save for later
+   ============================================================ */
+var deck = [], deckPos = 0, deckHist = [], deckBuilt = false, flinging = false;
+var deckFilter = { meal: "mains", quick: false, veg: false, spanish: false, batch: false, cheap: false, mine: false };
+var people = 2, dskip = {};
+var MEALS = { mains: ["Lunch", "Dinner"], breakfast: ["Breakfast"], sides: ["Side"], sweet: ["Dessert", "Baking"], all: null };
+var HERO = [["#F6CF74", "#E0A02C"], ["#EE9A86", "#B4402F"], ["#9CC2A4", "#3F6B4A"], ["#B794AE", "#5E3B57"], ["#86AEA1", "#2E5247"], ["#F1E3C2", "#CDB384"]];
+var SKIP_DAYS = 21;
+var STAPLE_KEYS = ["salt", "black pepper", "olive oil", "sunflower oil", "water", "sugar"];
+
+function loadSwipeState() {
+  loadCollection();
+  people = Math.min(12, Math.max(1, parseInt(Store.get(K.people), 10) || 2));
+  try { dskip = JSON.parse(Store.get(K.dskip) || "{}") || {}; } catch (e) { dskip = {}; }
+  var now = Date.now();
+  Object.keys(dskip).forEach(function (k) { if (now - dskip[k] > SKIP_DAYS * 864e5) delete dskip[k]; });
+}
+function saveDskip() { Store.set(K.dskip, JSON.stringify(dskip)); }
+function servingsFor(r) { return (r.category === "Dessert" || r.category === "Baking") ? (Number(r.servings) || 4) : people; }
+function hashOf(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+function entryFor(key) {
+  var r = byId(key);
+  if (r) return { key: key, lib: true, r: r };
+  var c = COLL_BY[key];
+  return c ? { key: key, lib: false, r: c } : null;
+}
+function pickedKeys() {
+  var out = {};
+  Object.keys(selection).forEach(function (id) { out[id] = 1; var r = byId(id); if (r && r.cid) out[r.cid] = 1; });
+  return out;
+}
+function passesDeck(r) {
+  var tags = r.tags || [], cats = MEALS[deckFilter.meal];
+  if (cats && cats.indexOf(r.category) < 0) return false;
+  if (deckFilter.quick && !(r.minutes && r.minutes <= 30)) return false;
+  if (deckFilter.veg && tags.indexOf("vegetarian") < 0 && tags.indexOf("vegan") < 0) return false;
+  if (deckFilter.spanish && tags.indexOf("spanish") < 0) return false;
+  if (deckFilter.batch && tags.indexOf("batch") < 0) return false;
+  if (deckFilter.cheap) { var c = costOf(r, servingsFor(r)); if (!c || !c.priced || c.per > 2) return false; }
+  return true;
+}
+function buildDeck() {
+  var picked = pickedKeys(), now = Date.now(), inLib = {}, keys = [];
+  recipes.forEach(function (r) { if (r.cid) inLib[r.cid] = 1; });
+  recipes.forEach(function (r) {
+    if (picked[r.id] || !passesDeck(r)) return;
+    var s = dskip[r.cid || r.id];
+    if (s && now - s < SKIP_DAYS * 864e5) return;
+    keys.push(r.id);
+  });
+  if (!deckFilter.mine) COLLECTION.forEach(function (c) {
+    if (inLib[c.cid] || picked[c.cid] || !passesDeck(c)) return;
+    var s = dskip[c.cid];
+    if (s && now - s < SKIP_DAYS * 864e5) return;
+    keys.push(c.cid);
+  });
+  deck = shuffle(keys); deckPos = 0; deckHist = []; deckBuilt = true;
+}
+/* drop cards that were picked or deleted elsewhere, without reshuffling */
+function refreshDeck() {
+  if (!deckBuilt) { buildDeck(); return; }
+  var picked = pickedKeys();
+  var rest = deck.slice(deckPos).filter(function (k) { var e = entryFor(k); return e && !picked[k] && !(e.r.cid && picked[e.r.cid]); });
+  deck = deck.slice(0, deckPos).concat(rest);
+}
+function weekKeys() {
+  var set = {};
+  Object.keys(selection).forEach(function (id) {
+    var r = byId(id); if (!r) return;
+    (r.ingredients || []).forEach(function (i) { var k = ingKey(i.item) || normName(i.item); if (k && STAPLE_KEYS.indexOf(k) < 0) set[k] = i.item.split(",")[0].trim(); });
+  });
+  return set;
+}
+function heroFor(r) { var h = HERO[hashOf(r.cid || r.id || r.title) % HERO.length]; return "linear-gradient(150deg," + h[0] + "," + h[1] + ")"; }
+
+function deckCard(e, depth, week) {
+  var r = e.r;
+  var card = el("article", { class: "scard d" + depth, "aria-hidden": depth ? "true" : null, tabindex: depth ? null : "0", "aria-label": depth ? null : r.title + ". Swipe right to cook it this week, left to skip, up to save. Press Enter for the full recipe." });
+  var hero = el("div", { class: "hero", style: "background:" + heroFor(r) }, [
+    el("span", { class: "emo", "aria-hidden": "true", text: r.emoji || "🍽️" }),
+    el("span", { class: "cat", text: r.category + (e.lib ? " · in your library" : "") })
+  ]);
+  var cost = costOf(r, servingsFor(r));
+  if (cost && cost.priced) hero.appendChild(el("span", { class: "price", text: "≈ " + euro(cost.per) + " / serving" }));
+  card.appendChild(hero);
+  var bodyEl = el("div", { class: "sbody" });
+  bodyEl.appendChild(el("h3", { text: r.title }));
+  if (r.es && r.es !== r.title) bodyEl.appendChild(el("p", { class: "es", text: r.es }));
+  var meta = el("div", { class: "card-meta" });
+  if (r.minutes) meta.appendChild(el("span", { html: "<b>" + esc(r.minutes) + "</b> min" }));
+  if (r.minutes) meta.appendChild(el("i", { class: "dot" }));
+  meta.appendChild(el("span", { html: "Serves <b>" + esc(r.servings || "?") + "</b>" }));
+  meta.appendChild(el("i", { class: "dot" }));
+  meta.appendChild(el("span", { html: "<b>" + (r.ingredients || []).length + "</b> ingredients" }));
+  bodyEl.appendChild(meta);
+  var tg = el("div", { class: "tags" });
+  (r.tags || []).filter(function (t) { return t !== "quick"; }).slice(0, 4).forEach(function (t) { tg.appendChild(el("span", { class: "tagx", text: t })); });
+  if (tg.children.length) bodyEl.appendChild(tg);
+  var names = [], shared = [];
+  (r.ingredients || []).forEach(function (i) {
+    var k = ingKey(i.item) || normName(i.item), nm = i.item.split(",")[0].trim();
+    if (STAPLE_KEYS.indexOf(k) > -1) return;
+    names.push(nm);
+    if (week && week[k] && shared.indexOf(nm) < 0) shared.push(nm);
+  });
+  bodyEl.appendChild(el("p", { class: "ings", text: names.join(" · ") }));
+  if (shared.length) bodyEl.appendChild(el("p", { class: "shares", text: "Uses " + shared.slice(0, 3).join(", ") + (shared.length > 3 ? " and more" : "") + " from your week" }));
+  if (r.notes) bodyEl.appendChild(el("p", { class: "how", text: r.notes }));
+  card.appendChild(bodyEl);
+  card.appendChild(el("span", { class: "stamp yes", "aria-hidden": "true", text: "Cook" }));
+  card.appendChild(el("span", { class: "stamp no", "aria-hidden": "true", text: "Nope" }));
+  card.appendChild(el("span", { class: "stamp save", "aria-hidden": "true", text: "Save" }));
+  return card;
+}
+function setStamps(card, dx, dy) {
+  var yes = card.querySelector(".stamp.yes"), no = card.querySelector(".stamp.no"), sv = card.querySelector(".stamp.save");
+  var up = -dy > Math.abs(dx) ? Math.min(1, -dy / 120) : 0;
+  yes.style.opacity = up ? 0 : Math.max(0, Math.min(1, dx / 110));
+  no.style.opacity = up ? 0 : Math.max(0, Math.min(1, -dx / 110));
+  sv.style.opacity = up;
+}
+function attachSwipe(card) {
+  var sx = 0, sy = 0, dx = 0, dy = 0, t0 = 0, pid = null, dragging = false;
+  card.addEventListener("pointerdown", function (ev) {
+    if (flinging || (ev.button != null && ev.button !== 0)) return;
+    dragging = true; pid = ev.pointerId; sx = ev.clientX; sy = ev.clientY; dx = dy = 0; t0 = Date.now();
+    try { card.setPointerCapture(pid); } catch (err) { }
+    card.style.transition = "none";
+    card.classList.add("dragging");
+  });
+  card.addEventListener("pointermove", function (ev) {
+    if (!dragging || ev.pointerId !== pid) return;
+    dx = ev.clientX - sx; dy = ev.clientY - sy;
+    card.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx / 16) + "deg)";
+    setStamps(card, dx, dy);
+  });
+  function end(ev) {
+    if (!dragging || (ev && ev.pointerId !== pid)) return;
+    dragging = false; card.classList.remove("dragging");
+    var dt = Math.max(1, Date.now() - t0), vx = dx / dt, vy = dy / dt;
+    var w = card.offsetWidth || 320, hgt = card.offsetHeight || 480, dir = null;
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && dt < 400 && ev && ev.type === "pointerup") {
+      card.style.transform = ""; var e = entryFor(deck[deckPos]); if (e) openPreview(e); return;
+    }
+    if (-dy > Math.abs(dx) && (-dy > hgt * 0.2 || (vy < -0.6 && dy < -40))) dir = "up";
+    else if (dx > w * 0.3 || (vx > 0.55 && dx > 40)) dir = "right";
+    else if (dx < -w * 0.3 || (vx < -0.55 && dx < -40)) dir = "left";
+    if (dir) { fling(card, dir); return; }
+    card.style.transition = "transform .3s cubic-bezier(.2,1.4,.4,1)";
+    card.style.transform = "";
+    setStamps(card, 0, 0);
+  }
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+  card.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); var e = entryFor(deck[deckPos]); if (e) openPreview(e); } });
+}
+function topCard() { return document.querySelector("#deck .scard.d0"); }
+function fling(card, dir) {
+  if (flinging) return;
+  flinging = true;
+  var w = Math.max(card.offsetWidth || 320, 320), hgt = card.offsetHeight || 500, x = 0, y = 0, rot = 0;
+  if (dir === "right") { x = w * 1.6; rot = 22; } else if (dir === "left") { x = -w * 1.6; rot = -22; } else { y = -hgt * 1.3; }
+  setStamps(card, dir === "right" ? 200 : dir === "left" ? -200 : 0, dir === "up" ? -200 : 0);
+  card.style.transition = "transform .32s ease-in, opacity .32s ease-in";
+  card.style.transform = "translate(" + x + "px," + y + "px) rotate(" + rot + "deg)";
+  card.style.opacity = "0";
+  setTimeout(function () { flinging = false; decide(dir); }, 250);
+}
+function swipeAction(dir) {
+  var c = topCard();
+  if (c) fling(c, dir);
+}
+function decide(dir) {
+  var key = deck[deckPos];
+  if (!key) return;
+  var e = entryFor(key);
+  if (!e) { deckPos++; renderDeck(true); return; }
+  var h = { key: key, dir: dir, added: null, selId: null, prevSel: null, skipKey: e.r.cid || key, prevSkip: null };
+  if (dir === "left") {
+    h.prevSkip = dskip[h.skipKey] || null;
+    dskip[h.skipKey] = Date.now(); saveDskip();
+  } else {
+    var r = e.lib ? e.r : libByCid(e.r.cid);
+    if (!r) { r = copyToLibrary(e.r); h.added = r.id; }
+    if (dir === "right") {
+      h.selId = r.id; h.prevSel = selection[r.id] != null ? selection[r.id] : null;
+      selection[r.id] = selection[r.id] || servingsFor(r); saveSelection();
+    } else toast("Saved to your library");
+  }
+  deckHist.push(h); deckPos++;
+  render();
+  renderSwipeHead();
+  renderDeck(true);
+}
+function undoDeck() {
+  if (flinging) return;
+  var h = deckHist.pop();
+  if (!h) { toast("Nothing to undo"); return; }
+  if (h.dir === "left") { if (h.prevSkip) dskip[h.skipKey] = h.prevSkip; else delete dskip[h.skipKey]; saveDskip(); }
+  if (h.selId) { if (h.prevSel == null) delete selection[h.selId]; else selection[h.selId] = h.prevSel; saveSelection(); }
+  if (h.added) { recipes = recipes.filter(function (x) { return x.id !== h.added; }); saveRecipes(); }
+  deckPos = Math.max(0, deckPos - 1);
+  if (deck[deckPos] !== h.key) deck.splice(deckPos, 0, h.key);
+  render();
+  renderSwipeHead();
+  renderDeck(true, "undo");
+}
+
+function renderSwipe() {
+  var box = $("#swipeBody");
+  if (!box) return;
+  loadCollection();
+  refreshDeck();
+  box.innerHTML = "";
+  var wrap = el("div", { class: "sw-wrap" });
+  wrap.appendChild(el("div", { class: "sw-head", id: "swHead" }));
+
+  var chips = el("div", { class: "sw-chips", role: "toolbar", "aria-label": "Filter the recipes" });
+  [["mains", "Mains"], ["breakfast", "Breakfast"], ["sides", "Sides & tapas"], ["sweet", "Sweet"], ["all", "Everything"]].forEach(function (m) {
+    chips.appendChild(el("button", { class: "chip", "aria-pressed": deckFilter.meal === m[0] ? "true" : "false", text: m[1], onclick: function () { deckFilter.meal = m[0]; buildDeck(); renderSwipe(); } }));
+  });
+  chips.appendChild(el("span", { class: "chip-sep", "aria-hidden": "true" }));
+  var toggles = [["quick", "≤ 30 min"], ["veg", "Veggie"], ["spanish", "Spanish"], ["batch", "Batch cook"]];
+  if (MERCA.prods) toggles.push(["cheap", "≤ €2 a serving"]);
+  if (recipes.length) toggles.push(["mine", "Only my recipes"]);
+  toggles.forEach(function (t) {
+    chips.appendChild(el("button", { class: "chip", "aria-pressed": deckFilter[t[0]] ? "true" : "false", text: t[1], onclick: function () { deckFilter[t[0]] = !deckFilter[t[0]]; buildDeck(); renderSwipe(); } }));
+  });
+  wrap.appendChild(chips);
+
+  wrap.appendChild(el("div", { class: "deck", id: "deck" }));
+  var acts = el("div", { class: "swipe-actions" }, [
+    el("button", { class: "sbtn undo", id: "swUndo", "aria-label": "Undo the last swipe", title: "Undo (Z)", onclick: undoDeck, html: '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>' }),
+    el("button", { class: "sbtn big no", "aria-label": "Skip this recipe", title: "Skip (←)", onclick: function () { swipeAction("left"); }, html: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>' }),
+    el("button", { class: "sbtn save", "aria-label": "Save to my library for later", title: "Save for later (↑)", onclick: function () { swipeAction("up"); }, html: '<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></svg>' }),
+    el("button", { class: "sbtn big yes", "aria-label": "Cook this week", title: "Cook this week (→)", onclick: function () { swipeAction("right"); }, html: '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg>' })
+  ]);
+  wrap.appendChild(acts);
+  wrap.appendChild(el("p", { class: "hint sw-hint", text: "Swipe right to cook it this week, left to skip, up to save it for later. Tap a card for the whole recipe." }));
+  box.appendChild(wrap);
+  renderSwipeHead();
+  sizeDeck(true);
+  renderDeck(false);
+}
+/* make the deck fill the screen without pushing the buttons out of sight */
+var lastDeckH = 0;
+function sizeDeck(force) {
+  var d = $("#deck");
+  if (!d || currentView !== "swipe") return;
+  var top = d.getBoundingClientRect().top + (window.pageYOffset || 0);
+  var h = Math.round(Math.max(340, Math.min(580, window.innerHeight - top - 112)));
+  if (force || Math.abs(h - lastDeckH) > 30) { d.style.height = h + "px"; lastDeckH = h; }
+}
+window.addEventListener("resize", function () { sizeDeck(false); });
+window.addEventListener("orientationchange", function () { setTimeout(function () { sizeDeck(true); }, 300); });
+function renderSwipeHead() {
+  var head = $("#swHead");
+  if (!head) return;
+  head.innerHTML = "";
+  var ids = Object.keys(selection), total = null;
+  if (MERCA.prods && ids.length) {
+    total = 0;
+    buildList().forEach(function (g) { g.rows.forEach(function (r) { if (r.cost) total += r.cost.cost; }); });
+  }
+  var left = el("div", { class: "sw-week" }, [
+    el("span", { class: "eyebrow", text: "This week" }),
+    el("div", { class: "sw-count" }, [
+      el("b", { text: ids.length + (ids.length === 1 ? " meal" : " meals") }),
+      total != null ? el("span", { class: "mono sw-cost" + (MERCA.cfg.budget && total > MERCA.cfg.budget ? " over" : ""), text: "≈ " + euro(total) + (MERCA.cfg.budget ? " of " + euroShort(MERCA.cfg.budget) : "") }) : null
+    ])
+  ]);
+  var val = el("span", { class: "mono", text: String(people) });
+  function setPeople(d) {
+    people = Math.min(12, Math.max(1, people + d)); Store.set(K.people, String(people));
+    val.textContent = String(people); costMemo = {}; renderDeck(false);
+  }
+  var right = el("div", { class: "sw-people" }, [
+    el("span", { class: "lbl", text: "Cooking for" }),
+    el("div", { class: "stepper" }, [
+      el("button", { type: "button", "aria-label": "Fewer people", text: "−", onclick: function () { setPeople(-1); } }),
+      val,
+      el("button", { type: "button", "aria-label": "More people", text: "+", onclick: function () { setPeople(1); } })
+    ])
+  ]);
+  head.appendChild(left);
+  head.appendChild(right);
+  if (total != null && MERCA.cfg.budget) {
+    var pct = Math.min(100, Math.round(total / MERCA.cfg.budget * 100));
+    head.appendChild(el("div", { class: "budget" + (total > MERCA.cfg.budget ? " over" : "") }, [el("i", { style: "width:" + pct + "%" })]));
+  }
+  var u = $("#swUndo");
+  if (u) u.disabled = !deckHist.length;
+}
+var DEPTH_T = ["", "translateY(12px) scale(.955)", "translateY(24px) scale(.91)"];
+function renderDeck(animate, mode) {
+  var holder = $("#deck");
+  if (!holder) return;
+  holder.innerHTML = "";
+  var keys = [], i = deckPos;
+  while (keys.length < 3 && i < deck.length) {
+    if (entryFor(deck[i])) { keys.push(deck[i]); i++; }
+    else deck.splice(i, 1);
+  }
+  var u = $("#swUndo");
+  if (u) u.disabled = !deckHist.length;
+  if (!keys.length) { holder.appendChild(emptyDeck()); return; }
+  var week = weekKeys();
+  for (var d = keys.length - 1; d >= 0; d--) {
+    var card = deckCard(entryFor(keys[d]), d, week);
+    holder.appendChild(card);
+    if (animate) {
+      card.style.transition = "none";
+      if (d === 0 && mode === "undo") { card.style.transform = "translateY(-28px) scale(1.04)"; card.style.opacity = "0"; }
+      else card.style.transform = DEPTH_T[d + 1] || DEPTH_T[2];
+    }
+  }
+  var top = holder.querySelector(".scard.d0");
+  attachSwipe(top);
+  if (animate) {
+    void holder.offsetWidth;
+    $$(".scard", holder).forEach(function (c) {
+      c.style.transition = "transform .3s var(--ease), opacity .3s var(--ease)";
+      c.style.transform = ""; c.style.opacity = "";
+    });
+  }
+}
+function emptyDeck() {
+  var anyFilter = deckFilter.meal !== "all" || deckFilter.quick || deckFilter.veg || deckFilter.spanish || deckFilter.batch || deckFilter.cheap || deckFilter.mine;
+  var skipped = Object.keys(dskip).length;
+  return el("div", { class: "deck-empty" }, [
+    el("h3", { text: Object.keys(selection).length ? "That's the lot for now" : "Nothing left to swipe" }),
+    el("p", { text: anyFilter ? "You've been through every recipe that matches these filters." : "You've seen every recipe. Skipped ones come back after three weeks." }),
+    el("div", { class: "row" }, [
+      skipped ? el("button", { class: "btn", text: "Show the " + skipped + " I skipped", onclick: function () { dskip = {}; saveDskip(); buildDeck(); renderSwipe(); } }) : null,
+      anyFilter ? el("button", { class: "btn", text: "Clear filters", onclick: function () { deckFilter = { meal: "all", quick: false, veg: false, spanish: false, batch: false, cheap: false, mine: false }; buildDeck(); renderSwipe(); } }) : null,
+      Object.keys(selection).length ? el("button", { class: "btn accent", text: "Open the market list", onclick: function () { setView("list"); } }) : null
+    ])
+  ]);
+}
+function openPreview(e) {
+  var r = e.r;
+  var body = el("div");
+  body.appendChild(sheetHead((r.emoji ? r.emoji + " " : "") + r.title, r.category));
+  if (r.es && r.es !== r.title) body.appendChild(el("p", { class: "es-sub", style: "margin:-12px 0 10px", text: r.es }));
+  var meta = el("div", { class: "detail-meta" });
+  meta.appendChild(el("span", { class: "mono", text: "Serves " + (r.servings || "?") }));
+  if (r.minutes) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { class: "mono", text: r.minutes + " min" })); }
+  var c = costOf(r, servingsFor(r));
+  if (c && c.priced) { meta.appendChild(el("i", { class: "dot" })); meta.appendChild(el("span", { class: "mono", text: "≈ " + euro(c.per) + " a serving at Mercadona" })); }
+  body.appendChild(meta);
+  if ((r.tags || []).length) {
+    var tg = el("div", { class: "tags", style: "margin-top:10px" });
+    r.tags.forEach(function (t) { tg.appendChild(el("span", { class: "tagx", text: t })); });
+    body.appendChild(tg);
+  }
+  var ul = el("ul", { class: "detail-ing" });
+  (r.ingredients || []).forEach(function (i) {
+    var q = (i.qty != null ? prettyNum(i.qty) : "") + (i.unit ? " " + i.unit : "");
+    var es = esFor(i.item);
+    ul.appendChild(el("li", {}, [el("span", { class: "qty", text: q.trim() }), el("span", {}, [document.createTextNode(i.item), es ? el("span", { class: "es-inline", text: " · " + es }) : null])]));
+  });
+  body.appendChild(el("div", { class: "sect" }, [el("span", { class: "eyebrow", text: "Ingredients" }), ul]));
+  if (r.notes) body.appendChild(el("div", { class: "sect" }, [el("span", { class: "eyebrow", text: "Method" }), el("div", { class: "method", text: r.notes })]));
+  var isTop = deck[deckPos] === e.key && currentView === "swipe";
+  function act(dir) {
+    closeSheet();
+    if (isTop) { setTimeout(function () { swipeAction(dir); }, 60); return; }
+    var lib = e.lib ? r : libByCid(r.cid);
+    if (dir !== "left" && !lib) lib = copyToLibrary(r);
+    if (dir === "right") { selection[lib.id] = selection[lib.id] || servingsFor(lib); saveSelection(); toast("Added to this week"); }
+    else if (dir === "up") toast("Saved to your library");
+    render();
+  }
+  body.appendChild(el("div", { class: "row", style: "margin-top:24px" }, [
+    el("button", { class: "btn accent", text: "Cook this week", onclick: function () { act("right"); } }),
+    el("button", { class: "btn", text: "Save for later", onclick: function () { act("up"); } }),
+    isTop ? el("button", { class: "btn ghost", text: "Skip", onclick: function () { act("left"); } }) : null
+  ]));
+  openSheet(body);
+}
+
+/* ============================================================
+   MARKET LIST HELPERS
+   ============================================================ */
+/* "2 tbsp" + "250 ml" of olive oil, or "2 tomatoes" + "1 kg tomatoes",
+   become one line when the units can be converted */
+function foldRows(rows) {
+  var byName = {}, drop = {};
+  rows.forEach(function (r) { (byName[r.nk] = byName[r.nk] || []).push(r); });
+  Object.keys(byName).forEach(function (nk) {
+    var g = byName[nk];
+    if (g.length < 2) return;
+    var info = ingInfo(g[0].name);
+    var target = g.filter(function (r) { return r.group === "mass"; })[0] || g.filter(function (r) { return r.group === "vol"; })[0];
+    if (!target) return;
+    g.forEach(function (r) {
+      if (r === target) return;
+      var add = null;
+      if (!(r.base > 0)) add = 0;
+      else if (target.group === "vol" && r.group === "spoon") add = r.base * 5;
+      else if (info) {
+        var a = amountsOf(r.group, r.base, r.unitName, info);
+        add = target.group === "mass" ? a.g : a.ml;
+      }
+      if (add == null) return;
+      target.base += add;
+      target.unknown += r.unknown;
+      r.from.forEach(function (f) { if (target.from.indexOf(f) < 0) target.from.push(f); });
+      drop[r.key] = true;
+    });
+  });
+  return rows.filter(function (r) { return !drop[r.key]; });
+}
+function priceRow(row) {
+  row.es = esFor(row.name);
+  row.prod = null; row.cost = null;
+  if (!MERCA.prods) return;
+  var info = ingInfo(row.name);
+  var p = productFor(row.name);
+  row.prod = p;
+  if (!p) return;
+  row.cost = costFor(p, row.base > 0 ? amountsOf(row.group, row.base, row.unitName, info) : { g: null, ml: null, n: null, unit: "" }, info);
+}
+function prodLine(row) {
+  var p = row.prod, c = row.cost;
+  if (!p) return "";
+  var t = p.name, pk = packText(p);
+  if (pk) t += " · " + pk;
+  if (c && c.loose) t += " · " + decNum(c.kg) + " kg";
+  else if (c && c.packs > 1) t += " × " + c.packs;
+  return t;
+}
+/* "1 onion", "2 onions", "3 tomatoes" — names on the list follow the rounded count */
+var IRREG = { "bay leaf": "bay leaves", "sea bream": "sea bream", "avocado": "avocados" };
+function rowCount(row) { return Math.max(1, Math.ceil(row.base - 0.05)); }
+function rowLabel(row) {
+  if (row.group !== "none" || !(row.base > 0)) return row.name;
+  var info = ingInfo(row.name);
+  if (!info) return row.name;
+  var k = info.key, n = rowCount(row);
+  if (n <= 1) return k;
+  if (IRREG[k]) return IRREG[k];
+  if (/(tomato|potato)$/.test(k) || /(ch|sh|s|x|z)$/.test(k)) return k + "es";
+  if (/[^aeiou]y$/.test(k)) return k.slice(0, -1) + "ies";
+  return k + "s";
+}
+
 
 initGate();
 </script>
